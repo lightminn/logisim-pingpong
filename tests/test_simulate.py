@@ -12,6 +12,7 @@ class TestWallReflection(unittest.TestCase):
         s.ball_dy = 1  # currently moving up (-1)
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.ball_dy, 0, "ball_dy must flip to 0 (down) after top wall hit")
+        self.assertEqual(s2.ball_y, 1, "after top wall hit, ball should move down to y=1")
 
     def test_ball_reflects_off_bottom_wall(self):
         s = GameState.initial()
@@ -20,6 +21,7 @@ class TestWallReflection(unittest.TestCase):
         s.ball_dy = 0  # moving down (+1)
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.ball_dy, 1, "ball_dy must flip to 1 (up) after bottom wall hit")
+        self.assertEqual(s2.ball_y, 62, "after bottom wall hit, ball should move up to y=62")
 
     def test_ball_stays_in_y_range(self):
         s = GameState.initial()

@@ -2,7 +2,8 @@
 Reference model for PingPong PoC. Mirror of pingpong_engine.vhd.
 Spec: SPEC.md
 """
-from dataclasses import dataclass, field
+from copy import deepcopy
+from dataclasses import dataclass
 
 # --- constants ---
 SCREEN_W = 64
@@ -55,7 +56,7 @@ def _ball_step(s: GameState) -> None:
     # Top/bottom wall reflection — checked BEFORE move (mirror of VHDL synchronous logic).
     if s.ball_y == 0:
         s.ball_dy = 0  # force down
-    elif s.ball_y == 63:
+    elif s.ball_y == SCREEN_H - 1:
         s.ball_dy = 1  # force up
 
     if s.ball_dx == 0:
@@ -70,7 +71,6 @@ def _ball_step(s: GameState) -> None:
 
 def step(s: GameState, inp: Inputs) -> GameState:
     """One clock tick. Returns a NEW state (no in-place mutation of caller's state)."""
-    from copy import deepcopy
     s = deepcopy(s)
 
     if inp.rst:
