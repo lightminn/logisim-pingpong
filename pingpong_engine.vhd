@@ -74,11 +74,76 @@ architecture rtl of pingpong_engine is
   signal ball_tick   : std_logic;
   signal paddle_tick : std_logic;
   signal obs_tick    : std_logic;
+
+  -- Render cache (previous frame positions)
+  signal pball_x : unsigned(5 downto 0) := to_unsigned(5, 6);
+  signal pball_y : unsigned(5 downto 0) := to_unsigned(32, 6);
+  signal pp1_y, pp2_y : unsigned(5 downto 0) := to_unsigned(28, 6);
+  signal pobs_y       : unsigned(5 downto 0) := to_unsigned(28, 6);
+
+  -- Render slot
+  signal render_idx : unsigned(5 downto 0) := (others => '0');
+  signal r_px, r_py : unsigned(5 downto 0);
+  signal r_color    : std_logic_vector(23 downto 0);
+  signal r_we       : std_logic;
 begin
   -- Combinational tick flags
   ball_tick   <= '1' when (tick_cnt mod ball_div) = 0 else '0';
   paddle_tick <= '1' when (tick_cnt mod PADDLE_DIV) = 0 else '0';
   obs_tick    <= '1' when (tick_cnt mod OBS_DIV) = 0 else '0';
+
+  -- Render slot dispatcher.
+  -- Slot 0      : erase prev ball
+  -- 1..8        : erase prev P1 paddle pixels
+  -- 9..16       : erase prev P2 paddle pixels
+  -- 17..24      : erase prev obstacle pixels
+  -- 25          : draw new ball
+  -- 26..33      : draw new P1 paddle pixels
+  -- 34..41      : draw new P2 paddle pixels
+  -- 42..49      : draw new obstacle pixels
+  -- 50..63      : idle (we = 0)
+  process(render_idx, pball_x, pball_y, pp1_y, pp2_y, pobs_y,
+          ball_x, ball_y, p1_y_s, p2_y_s, obs_y_s)
+    variable idx : integer;
+  begin
+    idx := to_integer(render_idx);
+    r_we    <= '1';
+    r_color <= x"000000";
+    r_px    <= (others => '0');
+    r_py    <= (others => '0');
+
+    if idx = 0 then
+      r_px <= pball_x; r_py <= pball_y; r_color <= x"000000";
+    elsif idx >= 1 and idx <= 8 then
+      r_px <= to_unsigned(P1_X, 6);
+      r_py <= pp1_y + to_unsigned(idx - 1, 6);
+      r_color <= x"000000";
+    elsif idx >= 9 and idx <= 16 then
+      r_px <= to_unsigned(P2_X, 6);
+      r_py <= pp2_y + to_unsigned(idx - 9, 6);
+      r_color <= x"000000";
+    elsif idx >= 17 and idx <= 24 then
+      r_px <= to_unsigned(OBS_X, 6);
+      r_py <= pobs_y + to_unsigned(idx - 17, 6);
+      r_color <= x"000000";
+    elsif idx = 25 then
+      r_px <= ball_x; r_py <= ball_y; r_color <= x"FFFF00";
+    elsif idx >= 26 and idx <= 33 then
+      r_px <= to_unsigned(P1_X, 6);
+      r_py <= p1_y_s + to_unsigned(idx - 26, 6);
+      r_color <= x"FFFFFF";
+    elsif idx >= 34 and idx <= 41 then
+      r_px <= to_unsigned(P2_X, 6);
+      r_py <= p2_y_s + to_unsigned(idx - 34, 6);
+      r_color <= x"FFFFFF";
+    elsif idx >= 42 and idx <= 49 then
+      r_px <= to_unsigned(OBS_X, 6);
+      r_py <= obs_y_s + to_unsigned(idx - 42, 6);
+      r_color <= x"808080";
+    else
+      r_we <= '0';
+    end if;
+  end process;
 
   -- Main process
   process(clk)
@@ -102,6 +167,12 @@ begin
         snd_sel    <= "00";
         snd_active <= (others => '0');
         snd_cnt    <= (others => '0');
+        pball_x    <= to_unsigned(5, 6);
+        pball_y    <= to_unsigned(32, 6);
+        pp1_y      <= to_unsigned(28, 6);
+        pp2_y      <= to_unsigned(28, 6);
+        pobs_y     <= to_unsigned(28, 6);
+        render_idx <= (others => '0');
       else
         tick_cnt <= tick_cnt + 1;
         snd_cnt <= snd_cnt + 1;
@@ -256,15 +327,27 @@ begin
           when S_SCORED =>
             state <= S_IDLE;
         end case;
+
+        -- Render slot counter rolls 0..63 continuously
+        render_idx <= render_idx + 1;
+
+        -- Update previous-position cache once per game tick (use ball_tick as proxy)
+        if ball_tick = '1' then
+          pball_x <= ball_x;
+          pball_y <= ball_y;
+          pp1_y   <= p1_y_s;
+          pp2_y   <= p2_y_s;
+          pobs_y  <= obs_y_s;
+        end if;
       end if;
     end if;
   end process;
 
   -- Outputs
-  px       <= std_logic_vector(ball_x);
-  py       <= std_logic_vector(ball_y);
-  color    <= x"FFFF00";
-  we       <= '1' when state = S_PLAY else '0';
+  px       <= std_logic_vector(r_px);
+  py       <= std_logic_vector(r_py);
+  color    <= r_color;
+  we       <= r_we;
   score_p1 <= std_logic_vector(scp1);
   score_p2 <= std_logic_vector(scp2);
   snd_out <= '0' when snd_active = 0 else
