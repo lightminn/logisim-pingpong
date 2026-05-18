@@ -69,6 +69,33 @@ def _ball_step(s: GameState) -> None:
         s.ball_y -= 1
 
 
+def _move_paddle(y: int, up: int, dn: int) -> int:
+    if up and not dn and y > 0:
+        return y - 1
+    if dn and not up and y + PADDLE_LEN < SCREEN_H:
+        return y + 1
+    return y
+
+
+def _paddle_collision(s: GameState) -> None:
+    """Apply paddle reflection BEFORE the ball moves this tick.
+    Detection: ball is one pixel away from paddle column and heading toward it."""
+    # P1 collision
+    if s.ball_x == P1_X + 1 and s.ball_dx == 1:
+        if s.p1_y <= s.ball_y <= s.p1_y + PADDLE_LEN - 1:
+            s.ball_dx = 0
+            offset = s.ball_y - s.p1_y
+            s.ball_dy = 1 if offset < PADDLE_LEN // 2 else 0
+            s.rally_cnt += 1
+    # P2 collision
+    if s.ball_x == P2_X - 1 and s.ball_dx == 0:
+        if s.p2_y <= s.ball_y <= s.p2_y + PADDLE_LEN - 1:
+            s.ball_dx = 1
+            offset = s.ball_y - s.p2_y
+            s.ball_dy = 1 if offset < PADDLE_LEN // 2 else 0
+            s.rally_cnt += 1
+
+
 def step(s: GameState, inp: Inputs) -> GameState:
     """One clock tick. Returns a NEW state (no in-place mutation of caller's state)."""
     s = deepcopy(s)
@@ -89,8 +116,11 @@ def step(s: GameState, inp: Inputs) -> GameState:
         return s
 
     if s.state == "PLAY":
+        if s.tick_cnt % PADDLE_DIV == 0:
+            s.p1_y = _move_paddle(s.p1_y, inp.p1_up, inp.p1_dn)
+            s.p2_y = _move_paddle(s.p2_y, inp.p2_up, inp.p2_dn)
+
         if s.tick_cnt % s.ball_div == 0:
-            # Score check — ball has reached the side wall when ball_x is at the boundary.
             if s.ball_x == 0:
                 s.score_p2 = (s.score_p2 + 1) % 10
                 s.state = "IDLE"
@@ -98,6 +128,7 @@ def step(s: GameState, inp: Inputs) -> GameState:
                 s.score_p1 = (s.score_p1 + 1) % 10
                 s.state = "IDLE"
             else:
+                _paddle_collision(s)
                 _ball_step(s)
 
     s.tick_cnt = (s.tick_cnt + 1) & 0xFFFF

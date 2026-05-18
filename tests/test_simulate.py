@@ -69,5 +69,79 @@ class TestScoring(unittest.TestCase):
         self.assertEqual(s2.state, "PLAY")
 
 
+class TestPaddleInput(unittest.TestCase):
+    def test_p1_up_moves_paddle_up(self):
+        s = GameState.initial()
+        s.p1_y = 30
+        s.state = "PLAY"
+        # Advance tick_cnt to a multiple of PADDLE_DIV
+        from simulate import PADDLE_DIV
+        s.tick_cnt = 0
+        inp = Inputs(p1_up=1, p1_dn=0, p2_up=0, p2_dn=0, rst=0, start=0)
+        s2 = step(s, inp)
+        self.assertEqual(s2.p1_y, 29)
+
+    def test_p1_cannot_go_above_top(self):
+        s = GameState.initial()
+        s.p1_y = 0
+        s.state = "PLAY"
+        from simulate import PADDLE_DIV
+        s.tick_cnt = 0
+        inp = Inputs(p1_up=1, p1_dn=0, p2_up=0, p2_dn=0, rst=0, start=0)
+        s2 = step(s, inp)
+        self.assertEqual(s2.p1_y, 0)
+
+    def test_p1_cannot_go_below_bottom(self):
+        s = GameState.initial()
+        s.p1_y = 56  # paddle bottom = 56+7 = 63 (max)
+        s.state = "PLAY"
+        from simulate import PADDLE_DIV
+        s.tick_cnt = 0
+        inp = Inputs(p1_up=0, p1_dn=1, p2_up=0, p2_dn=0, rst=0, start=0)
+        s2 = step(s, inp)
+        self.assertEqual(s2.p1_y, 56)
+
+
+class TestPaddleCollision(unittest.TestCase):
+    def _setup_play(self, ball_x, ball_y, ball_dx, p1_y=28):
+        s = GameState.initial()
+        s.state = "PLAY"
+        s.ball_x, s.ball_y, s.ball_dx = ball_x, ball_y, ball_dx
+        s.p1_y = p1_y
+        # Force ball_step to execute this tick
+        s.tick_cnt = 0
+        return s
+
+    def test_top_half_hit_sends_ball_up(self):
+        # ball just to right of P1 paddle, moving left, hits top of paddle
+        s = self._setup_play(ball_x=2, ball_y=28, ball_dx=1, p1_y=28)
+        s.ball_dy = 0  # was going down
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.ball_dx, 0, "ball_dx must flip to +1 (right)")
+        self.assertEqual(s2.ball_dy, 1, "top-half hit must send ball up")
+
+    def test_bottom_half_hit_sends_ball_down(self):
+        s = self._setup_play(ball_x=2, ball_y=35, ball_dx=1, p1_y=28)  # 35-28 = 7
+        s.ball_dy = 1  # was going up
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.ball_dx, 0)
+        self.assertEqual(s2.ball_dy, 0, "bottom-half hit must send ball down")
+
+    def test_miss_paddle_no_collision(self):
+        # ball y=10, paddle p1_y=28..35 — miss
+        s = self._setup_play(ball_x=2, ball_y=10, ball_dx=1, p1_y=28)
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.ball_dx, 1, "missed paddle — direction unchanged")
+
+    def test_p2_paddle_mirror_works(self):
+        s = GameState.initial()
+        s.state = "PLAY"
+        s.ball_x, s.ball_y, s.ball_dx = 61, 30, 0  # moving right, just left of P2
+        s.p2_y = 28
+        s.tick_cnt = 0
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.ball_dx, 1, "P2 paddle must flip ball to left")
+
+
 if __name__ == "__main__":
     unittest.main()
