@@ -283,5 +283,21 @@ class TestSound(unittest.TestCase):
         self.assertEqual(s2.snd_active, 4)
 
 
+class TestInvariants(unittest.TestCase):
+    def test_2000_tick_run_stays_in_bounds_and_progresses(self):
+        s = GameState.initial()
+        s.state = "PLAY"
+        scored = False
+        for _ in range(20000):
+            s = step(s, NO_INPUT)
+            self.assertGreaterEqual(s.ball_x, 0)
+            self.assertLessEqual(s.ball_x, 63)
+            self.assertGreaterEqual(s.ball_y, 0)
+            self.assertLessEqual(s.ball_y, 63)
+            if s.score_p1 + s.score_p2 > 0:
+                scored = True
+        self.assertTrue(scored, "no score after 20000 ticks — ball stuck")
+
+
 if __name__ == "__main__":
     unittest.main()

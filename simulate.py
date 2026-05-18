@@ -39,6 +39,9 @@ class Inputs:
     start: int
 
 
+NO_INPUT = Inputs(p1_up=0, p1_dn=0, p2_up=0, p2_dn=0, rst=0, start=0)
+
+
 @dataclass
 class GameState:
     state: str = "IDLE"            # "IDLE" | "PLAY" | "SCORED"
@@ -194,3 +197,22 @@ def step(s: GameState, inp: Inputs) -> GameState:
     s.tick_cnt = (s.tick_cnt + 1) & 0xFFFF
 
     return s
+
+
+def trace(cycles: int = 200) -> None:
+    """Print one line per ball move for visual inspection."""
+    s = GameState.initial()
+    s.state = "PLAY"
+    last_xy = (s.ball_x, s.ball_y)
+    print(f"{'tick':>6}  {'state':>6}  {'ball':>8}  dx dy  p1_y p2_y  obs_y  p1 p2  div  rally")
+    for t in range(cycles * 64):
+        s = step(s, NO_INPUT)
+        if (s.ball_x, s.ball_y) != last_xy:
+            print(f"{t:>6}  {s.state:>6}  ({s.ball_x:>2},{s.ball_y:>2})   "
+                  f"{s.ball_dx}  {s.ball_dy}    {s.p1_y:>2}   {s.p2_y:>2}    {s.obs_y:>2}   "
+                  f"{s.score_p1}  {s.score_p2}  {s.ball_div:>3}    {s.rally_cnt}")
+            last_xy = (s.ball_x, s.ball_y)
+
+
+if __name__ == "__main__":
+    trace(20)
