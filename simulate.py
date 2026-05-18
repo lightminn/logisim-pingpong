@@ -96,6 +96,20 @@ def _paddle_collision(s: GameState) -> None:
             s.rally_cnt += 1
 
 
+def _obstacle_step(s: GameState) -> None:
+    if s.obs_y == 0:
+        s.obs_dy = 0  # force down
+    elif s.obs_y + OBS_LEN - 1 == SCREEN_H - 1:
+        s.obs_dy = 1  # force up
+    s.obs_y += 1 if s.obs_dy == 0 else -1
+
+
+def _obstacle_collision(s: GameState) -> None:
+    if s.ball_x == OBS_X:
+        if s.obs_y <= s.ball_y <= s.obs_y + OBS_LEN - 1:
+            s.ball_dx = 1 - s.ball_dx
+
+
 def step(s: GameState, inp: Inputs) -> GameState:
     """One clock tick. Returns a NEW state (no in-place mutation of caller's state)."""
     s = deepcopy(s)
@@ -120,6 +134,9 @@ def step(s: GameState, inp: Inputs) -> GameState:
             s.p1_y = _move_paddle(s.p1_y, inp.p1_up, inp.p1_dn)
             s.p2_y = _move_paddle(s.p2_y, inp.p2_up, inp.p2_dn)
 
+        if s.tick_cnt % OBS_DIV == 0:
+            _obstacle_step(s)
+
         if s.tick_cnt % s.ball_div == 0:
             if s.ball_x == 0:
                 s.score_p2 = (s.score_p2 + 1) % 10
@@ -128,6 +145,7 @@ def step(s: GameState, inp: Inputs) -> GameState:
                 s.score_p1 = (s.score_p1 + 1) % 10
                 s.state = "IDLE"
             else:
+                _obstacle_collision(s)
                 _paddle_collision(s)
                 _ball_step(s)
 

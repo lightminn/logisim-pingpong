@@ -153,5 +153,27 @@ class TestPaddleCollision(unittest.TestCase):
         self.assertEqual(s2.ball_dx, 1, "P2 paddle must flip ball to left")
 
 
+class TestObstacle(unittest.TestCase):
+    def test_obstacle_oscillates_y(self):
+        from simulate import OBS_DIV
+        s = GameState.initial()
+        s.state = "PLAY"
+        s.obs_y = 0
+        s.obs_dy = 1  # moving up (clamped)
+        s.tick_cnt = 0
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.obs_dy, 0, "obstacle at top must flip direction to down")
+        self.assertEqual(s2.obs_y, 1)
+
+    def test_ball_reflects_off_obstacle(self):
+        s = GameState.initial()
+        s.state = "PLAY"
+        s.ball_x, s.ball_y, s.ball_dx = 31, 30, 0  # at OBS_X, moving right
+        s.obs_y = 28  # obstacle covers 28..35, includes y=30
+        s.tick_cnt = 0
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.ball_dx, 1, "ball must reverse at obstacle")
+
+
 if __name__ == "__main__":
     unittest.main()
