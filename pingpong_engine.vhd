@@ -115,6 +115,23 @@ begin
             end if;
 
           when S_PLAY =>
+            -- Obstacle oscillation
+            if obs_tick = '1' then
+              if obs_y_s = 0 then
+                obs_dy_s <= '0';
+                obs_y_s <= obs_y_s + 1;
+              elsif obs_y_s + OBS_LEN = SCREEN_H then
+                obs_dy_s <= '1';
+                obs_y_s <= obs_y_s - 1;
+              else
+                if obs_dy_s = '0' then
+                  obs_y_s <= obs_y_s + 1;
+                else
+                  obs_y_s <= obs_y_s - 1;
+                end if;
+              end if;
+            end if;
+
             -- Paddle movement
             if paddle_tick = '1' then
               if p1_up = '1' and p1_dn = '0' and p1_y_s > 0 then
@@ -147,6 +164,13 @@ begin
                 ball_div <= BALL_DIV_INIT;
                 rally_cnt <= (others => '0');
               else
+                -- Obstacle collision
+                if ball_x = OBS_X then
+                  if ball_y >= obs_y_s and ball_y <= obs_y_s + OBS_LEN - 1 then
+                    ball_dx <= not ball_dx;
+                  end if;
+                end if;
+
                 -- P1 paddle collision
                 if ball_x = P1_X + 1 and ball_dx = '1' then
                   if ball_y >= p1_y_s and ball_y <= p1_y_s + PADDLE_LEN - 1 then
