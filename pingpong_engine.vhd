@@ -99,8 +99,15 @@ begin
         ball_div <= BALL_DIV_INIT;
         rally_cnt<= (others => '0');
         tick_cnt <= (others => '0');
+        snd_sel    <= "00";
+        snd_active <= (others => '0');
+        snd_cnt    <= (others => '0');
       else
         tick_cnt <= tick_cnt + 1;
+        snd_cnt <= snd_cnt + 1;
+        if snd_active > 0 then
+          snd_active <= snd_active - 1;
+        end if;
 
         case state is
           when S_IDLE =>
@@ -156,6 +163,8 @@ begin
                 state <= S_SCORED;
                 ball_div <= BALL_DIV_INIT;
                 rally_cnt <= (others => '0');
+                snd_sel    <= "11";
+                snd_active <= SND_DUR_LONG;
               elsif ball_x = SCREEN_W - 1 then
                 if scp1 = 9 then scp1 <= (others => '0');
                 else scp1 <= scp1 + 1;
@@ -163,11 +172,15 @@ begin
                 state <= S_SCORED;
                 ball_div <= BALL_DIV_INIT;
                 rally_cnt <= (others => '0');
+                snd_sel    <= "11";
+                snd_active <= SND_DUR_LONG;
               else
                 -- Obstacle collision
                 if ball_x = OBS_X then
                   if ball_y >= obs_y_s and ball_y <= obs_y_s + OBS_LEN - 1 then
                     ball_dx <= not ball_dx;
+                    snd_sel    <= "10";
+                    snd_active <= SND_DUR_SHORT;
                   end if;
                 end if;
 
@@ -188,6 +201,8 @@ begin
                     else
                       rally_cnt <= rally_cnt + 1;
                     end if;
+                    snd_sel    <= "01";
+                    snd_active <= SND_DUR_SHORT;
                   end if;
                 end if;
 
@@ -208,14 +223,20 @@ begin
                     else
                       rally_cnt <= rally_cnt + 1;
                     end if;
+                    snd_sel    <= "01";
+                    snd_active <= SND_DUR_SHORT;
                   end if;
                 end if;
 
                 -- Wall reflect (top/bottom)
                 if ball_y = 0 then
                   ball_dy <= '0';
+                  snd_sel    <= "00";
+                  snd_active <= SND_DUR_SHORT;
                 elsif ball_y = SCREEN_H - 1 then
                   ball_dy <= '1';
+                  snd_sel    <= "00";
+                  snd_active <= SND_DUR_SHORT;
                 end if;
 
                 -- Advance ball
@@ -246,6 +267,10 @@ begin
   we       <= '1' when state = S_PLAY else '0';
   score_p1 <= std_logic_vector(scp1);
   score_p2 <= std_logic_vector(scp2);
-  snd_out  <= '0';
+  snd_out <= '0' when snd_active = 0 else
+             snd_cnt(7) when snd_sel = "00" else
+             snd_cnt(8) when snd_sel = "01" else
+             snd_cnt(6) when snd_sel = "10" else
+             snd_cnt(9);
 
 end architecture rtl;
