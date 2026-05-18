@@ -74,8 +74,6 @@ class TestPaddleInput(unittest.TestCase):
         s = GameState.initial()
         s.p1_y = 30
         s.state = "PLAY"
-        # Advance tick_cnt to a multiple of PADDLE_DIV
-        from simulate import PADDLE_DIV
         s.tick_cnt = 0
         inp = Inputs(p1_up=1, p1_dn=0, p2_up=0, p2_dn=0, rst=0, start=0)
         s2 = step(s, inp)
@@ -85,7 +83,6 @@ class TestPaddleInput(unittest.TestCase):
         s = GameState.initial()
         s.p1_y = 0
         s.state = "PLAY"
-        from simulate import PADDLE_DIV
         s.tick_cnt = 0
         inp = Inputs(p1_up=1, p1_dn=0, p2_up=0, p2_dn=0, rst=0, start=0)
         s2 = step(s, inp)
@@ -95,7 +92,6 @@ class TestPaddleInput(unittest.TestCase):
         s = GameState.initial()
         s.p1_y = 56  # paddle bottom = 56+7 = 63 (max)
         s.state = "PLAY"
-        from simulate import PADDLE_DIV
         s.tick_cnt = 0
         inp = Inputs(p1_up=0, p1_dn=1, p2_up=0, p2_dn=0, rst=0, start=0)
         s2 = step(s, inp)
@@ -117,7 +113,7 @@ class TestPaddleCollision(unittest.TestCase):
         s = self._setup_play(ball_x=2, ball_y=28, ball_dx=1, p1_y=28)
         s.ball_dy = 0  # was going down
         s2 = step(s, NO_INPUT)
-        self.assertEqual(s2.ball_dx, 0, "ball_dx must flip to +1 (right)")
+        self.assertEqual(s2.ball_dx, 0, "ball_dx must become 0 (right)")
         self.assertEqual(s2.ball_dy, 1, "top-half hit must send ball up")
 
     def test_bottom_half_hit_sends_ball_down(self):
@@ -126,6 +122,20 @@ class TestPaddleCollision(unittest.TestCase):
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.ball_dx, 0)
         self.assertEqual(s2.ball_dy, 0, "bottom-half hit must send ball down")
+
+    def test_angle_boundary_top_half_last_pixel(self):
+        # offset 3 = PADDLE_LEN//2 - 1: last "top half" pixel → ball goes UP
+        s = self._setup_play(ball_x=2, ball_y=31, ball_dx=1, p1_y=28)
+        s.ball_dy = 0
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.ball_dy, 1, "offset 3 must classify as top half (dy=1, up)")
+
+    def test_angle_boundary_bottom_half_first_pixel(self):
+        # offset 4 = PADDLE_LEN//2: first "bottom half" pixel → ball goes DOWN
+        s = self._setup_play(ball_x=2, ball_y=32, ball_dx=1, p1_y=28)
+        s.ball_dy = 1
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.ball_dy, 0, "offset 4 must classify as bottom half (dy=0, down)")
 
     def test_miss_paddle_no_collision(self):
         # ball y=10, paddle p1_y=28..35 — miss
