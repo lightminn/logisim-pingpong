@@ -198,7 +198,7 @@ begin
               if obs_y_s = 0 then
                 obs_dy_s <= '0';
                 obs_y_s <= obs_y_s + 1;
-              elsif obs_y_s + OBS_LEN = SCREEN_H then
+              elsif obs_y_s = SCREEN_H - OBS_LEN then
                 obs_dy_s <= '1';
                 obs_y_s <= obs_y_s - 1;
               else
@@ -214,12 +214,12 @@ begin
             if paddle_tick = '1' then
               if p1_up = '1' and p1_dn = '0' and p1_y_s > 0 then
                 p1_y_s <= p1_y_s - 1;
-              elsif p1_dn = '1' and p1_up = '0' and p1_y_s + PADDLE_LEN < SCREEN_H then
+              elsif p1_dn = '1' and p1_up = '0' and p1_y_s < SCREEN_H - PADDLE_LEN then
                 p1_y_s <= p1_y_s + 1;
               end if;
               if p2_up = '1' and p2_dn = '0' and p2_y_s > 0 then
                 p2_y_s <= p2_y_s - 1;
-              elsif p2_dn = '1' and p2_up = '0' and p2_y_s + PADDLE_LEN < SCREEN_H then
+              elsif p2_dn = '1' and p2_up = '0' and p2_y_s < SCREEN_H - PADDLE_LEN then
                 p2_y_s <= p2_y_s + 1;
               end if;
             end if;
