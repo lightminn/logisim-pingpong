@@ -312,7 +312,7 @@ class TestPaddleInput(unittest.TestCase):
         s.p1_y = 30
         # Advance tick_cnt to a multiple of PADDLE_DIV
         from simulate import PADDLE_DIV
-        s.tick_cnt = PADDLE_DIV - 1
+        s.tick_cnt = 0
         inp = Inputs(p1_up=1, p1_dn=0, p2_up=0, p2_dn=0, rst=0, start=0)
         s2 = step(s, inp)
         self.assertEqual(s2.p1_y, 29)
@@ -321,7 +321,7 @@ class TestPaddleInput(unittest.TestCase):
         s = GameState.initial()
         s.p1_y = 0
         from simulate import PADDLE_DIV
-        s.tick_cnt = PADDLE_DIV - 1
+        s.tick_cnt = 0
         inp = Inputs(p1_up=1, p1_dn=0, p2_up=0, p2_dn=0, rst=0, start=0)
         s2 = step(s, inp)
         self.assertEqual(s2.p1_y, 0)
@@ -330,7 +330,7 @@ class TestPaddleInput(unittest.TestCase):
         s = GameState.initial()
         s.p1_y = 56  # paddle bottom = 56+7 = 63 (max)
         from simulate import PADDLE_DIV
-        s.tick_cnt = PADDLE_DIV - 1
+        s.tick_cnt = 0
         inp = Inputs(p1_up=0, p1_dn=1, p2_up=0, p2_dn=0, rst=0, start=0)
         s2 = step(s, inp)
         self.assertEqual(s2.p1_y, 56)
@@ -343,7 +343,7 @@ class TestPaddleCollision(unittest.TestCase):
         s.ball_x, s.ball_y, s.ball_dx = ball_x, ball_y, ball_dx
         s.p1_y = p1_y
         # Force ball_step to execute this tick
-        s.tick_cnt = s.ball_div - 1
+        s.tick_cnt = 0
         return s
 
     def test_top_half_hit_sends_ball_up(self):
@@ -372,7 +372,7 @@ class TestPaddleCollision(unittest.TestCase):
         s.state = "PLAY"
         s.ball_x, s.ball_y, s.ball_dx = 61, 30, 0  # moving right, just left of P2
         s.p2_y = 28
-        s.tick_cnt = s.ball_div - 1
+        s.tick_cnt = 0
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.ball_dx, 1, "P2 paddle must flip ball to left")
 ```
@@ -467,7 +467,7 @@ class TestObstacle(unittest.TestCase):
         s.state = "PLAY"
         s.obs_y = 0
         s.obs_dy = 1  # moving up (clamped)
-        s.tick_cnt = OBS_DIV - 1
+        s.tick_cnt = 0
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.obs_dy, 0, "obstacle at top must flip direction to down")
         self.assertEqual(s2.obs_y, 1)
@@ -477,7 +477,7 @@ class TestObstacle(unittest.TestCase):
         s.state = "PLAY"
         s.ball_x, s.ball_y, s.ball_dx = 31, 30, 0  # at OBS_X, moving right
         s.obs_y = 28  # obstacle covers 28..35, includes y=30
-        s.tick_cnt = s.ball_div - 1
+        s.tick_cnt = 0
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.ball_dx, 1, "ball must reverse at obstacle")
 ```
@@ -569,7 +569,7 @@ class TestRallyAccel(unittest.TestCase):
         s.state = "PLAY"
         s.ball_div = 8  # minimum
         s.ball_x, s.ball_y, s.ball_dx = 63, 30, 0
-        s.tick_cnt = s.ball_div - 1
+        s.tick_cnt = 0
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.ball_div, BALL_DIV_INIT)
 
@@ -637,7 +637,7 @@ class TestSound(unittest.TestCase):
         s = GameState.initial()
         s.state = "PLAY"
         s.ball_x, s.ball_y, s.ball_dy = 30, 0, 1
-        s.tick_cnt = s.ball_div - 1
+        s.tick_cnt = 0
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.snd_sel, 0b00)
         self.assertGreater(s2.snd_active, 0)
@@ -647,7 +647,7 @@ class TestSound(unittest.TestCase):
         s.state = "PLAY"
         s.ball_x, s.ball_y, s.ball_dx = 2, 30, 1
         s.p1_y = 28
-        s.tick_cnt = s.ball_div - 1
+        s.tick_cnt = 0
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.snd_sel, 0b01)
 
@@ -656,7 +656,7 @@ class TestSound(unittest.TestCase):
         s.state = "PLAY"
         s.ball_x, s.ball_y, s.ball_dx = 31, 30, 0
         s.obs_y = 28
-        s.tick_cnt = s.ball_div - 1
+        s.tick_cnt = 0
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.snd_sel, 0b10)
 
@@ -664,7 +664,7 @@ class TestSound(unittest.TestCase):
         s = GameState.initial()
         s.state = "PLAY"
         s.ball_x, s.ball_y, s.ball_dx = 63, 30, 0
-        s.tick_cnt = s.ball_div - 1
+        s.tick_cnt = 0
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.snd_sel, 0b11)
 
