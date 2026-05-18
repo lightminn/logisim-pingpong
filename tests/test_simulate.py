@@ -32,5 +32,42 @@ class TestWallReflection(unittest.TestCase):
             self.assertLessEqual(s.ball_y, 63)
 
 
+class TestScoring(unittest.TestCase):
+    def test_left_wall_gives_p2_a_point(self):
+        s = GameState.initial()
+        s.state = "PLAY"
+        s.ball_x, s.ball_y = 0, 30
+        s.ball_dx = 1  # moving left
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.score_p2, 1)
+        self.assertEqual(s2.score_p1, 0)
+        self.assertEqual(s2.state, "IDLE")
+
+    def test_right_wall_gives_p1_a_point(self):
+        s = GameState.initial()
+        s.state = "PLAY"
+        s.ball_x, s.ball_y = 63, 30
+        s.ball_dx = 0  # moving right
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.score_p1, 1)
+        self.assertEqual(s2.score_p2, 0)
+        self.assertEqual(s2.state, "IDLE")
+
+    def test_score_wraps_at_10(self):
+        s = GameState.initial()
+        s.state = "PLAY"
+        s.score_p1 = 9
+        s.ball_x, s.ball_y = 63, 30
+        s.ball_dx = 0
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.score_p1, 0)
+
+    def test_idle_then_start_resumes_play(self):
+        s = GameState.initial()  # state == IDLE
+        inp = Inputs(0, 0, 0, 0, 0, start=1)
+        s2 = step(s, inp)
+        self.assertEqual(s2.state, "PLAY")
+
+
 if __name__ == "__main__":
     unittest.main()

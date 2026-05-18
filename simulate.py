@@ -76,9 +76,27 @@ def step(s: GameState, inp: Inputs) -> GameState:
     if inp.rst:
         return GameState.initial()
 
+    if s.state == "IDLE":
+        # Reset ball position when entering IDLE; resume on START
+        s.ball_x, s.ball_y = 5, 32
+        s.ball_dx, s.ball_dy = 0, 0
+        s.ball_div = BALL_DIV_INIT
+        s.rally_cnt = 0
+        if inp.start:
+            s.state = "PLAY"
+        return s
+
     if s.state == "PLAY":
         if s.tick_cnt % s.ball_div == 0:
-            _ball_step(s)
+            # Score check — ball has reached the side wall when ball_x is at the boundary.
+            if s.ball_x == 0:
+                s.score_p2 = (s.score_p2 + 1) % 10
+                s.state = "IDLE"
+            elif s.ball_x == 63:
+                s.score_p1 = (s.score_p1 + 1) % 10
+                s.state = "IDLE"
+            else:
+                _ball_step(s)
 
     s.tick_cnt = (s.tick_cnt + 1) & 0xFFFF
 
