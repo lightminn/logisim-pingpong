@@ -84,6 +84,8 @@ def step(s: GameState, inp: Inputs) -> GameState:
         s.rally_cnt = 0
         if inp.start:
             s.state = "PLAY"
+        # Note: tick_cnt is NOT advanced in IDLE (we return early). This pauses paddle
+        # and ball divisors so they don't drift while waiting for START.
         return s
 
     if s.state == "PLAY":
@@ -92,7 +94,7 @@ def step(s: GameState, inp: Inputs) -> GameState:
             if s.ball_x == 0:
                 s.score_p2 = (s.score_p2 + 1) % 10
                 s.state = "IDLE"
-            elif s.ball_x == 63:
+            elif s.ball_x == SCREEN_W - 1:
                 s.score_p1 = (s.score_p1 + 1) % 10
                 s.state = "IDLE"
             else:
