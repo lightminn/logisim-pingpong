@@ -12,8 +12,8 @@ entity pingpong_engine is
     p2_up    : in  std_logic;
     p2_dn    : in  std_logic;
 
-    px       : out std_logic_vector(5 downto 0);
-    py       : out std_logic_vector(5 downto 0);
+    px       : out std_logic_vector(3 downto 0);
+    py       : out std_logic_vector(3 downto 0);
     color    : out std_logic_vector(23 downto 0);
     we       : out std_logic;
 
@@ -26,18 +26,18 @@ end entity pingpong_engine;
 
 architecture rtl of pingpong_engine is
   -- Geometry
-  constant SCREEN_W   : integer := 64;
-  constant SCREEN_H   : integer := 64;
+  constant SCREEN_W   : integer := 16;
+  constant SCREEN_H   : integer := 16;
   constant P1_X       : integer := 1;
-  constant P2_X       : integer := 62;
-  constant OBS_X      : integer := 31;
-  constant PADDLE_LEN : integer := 8;
-  constant OBS_LEN    : integer := 8;
+  constant P2_X       : integer := 14;
+  constant OBS_X      : integer := 8;
+  constant PADDLE_LEN : integer := 4;
+  constant OBS_LEN    : integer := 3;
 
   -- Timing divisors (must match simulate.py)
-  constant BALL_DIV_INIT : unsigned(15 downto 0) := to_unsigned(64, 16);
-  constant PADDLE_DIV    : unsigned(15 downto 0) := to_unsigned(32, 16);
-  constant OBS_DIV       : unsigned(15 downto 0) := to_unsigned(48, 16);
+  constant BALL_DIV_INIT : unsigned(15 downto 0) := to_unsigned(4, 16);
+  constant PADDLE_DIV    : unsigned(15 downto 0) := to_unsigned(4, 16);
+  constant OBS_DIV       : unsigned(15 downto 0) := to_unsigned(6, 16);
 
   -- Sound durations (clk ticks)
   constant SND_DUR_SHORT : unsigned(15 downto 0) := x"4000";
@@ -48,13 +48,13 @@ architecture rtl of pingpong_engine is
   signal state : state_t := S_IDLE;
 
   -- Game state
-  signal ball_x   : unsigned(5 downto 0) := to_unsigned(5, 6);
-  signal ball_y   : unsigned(5 downto 0) := to_unsigned(32, 6);
+  signal ball_x   : unsigned(3 downto 0) := to_unsigned(3, 4);
+  signal ball_y   : unsigned(3 downto 0) := to_unsigned(8, 4);
   signal ball_dx  : std_logic := '0';
   signal ball_dy  : std_logic := '0';
-  signal p1_y_s   : unsigned(5 downto 0) := to_unsigned(28, 6);
-  signal p2_y_s   : unsigned(5 downto 0) := to_unsigned(28, 6);
-  signal obs_y_s  : unsigned(5 downto 0) := to_unsigned(28, 6);
+  signal p1_y_s   : unsigned(3 downto 0) := to_unsigned(6, 4);
+  signal p2_y_s   : unsigned(3 downto 0) := to_unsigned(6, 4);
+  signal obs_y_s  : unsigned(3 downto 0) := to_unsigned(6, 4);
   signal obs_dy_s : std_logic := '0';
 
   signal scp1 : unsigned(3 downto 0) := (others => '0');
@@ -76,14 +76,14 @@ architecture rtl of pingpong_engine is
   signal obs_tick    : std_logic;
 
   -- Render cache (previous frame positions)
-  signal pball_x : unsigned(5 downto 0) := to_unsigned(5, 6);
-  signal pball_y : unsigned(5 downto 0) := to_unsigned(32, 6);
-  signal pp1_y, pp2_y : unsigned(5 downto 0) := to_unsigned(28, 6);
-  signal pobs_y       : unsigned(5 downto 0) := to_unsigned(28, 6);
+  signal pball_x : unsigned(3 downto 0) := to_unsigned(3, 4);
+  signal pball_y : unsigned(3 downto 0) := to_unsigned(8, 4);
+  signal pp1_y, pp2_y : unsigned(3 downto 0) := to_unsigned(6, 4);
+  signal pobs_y       : unsigned(3 downto 0) := to_unsigned(6, 4);
 
-  -- Render slot
-  signal render_idx : unsigned(5 downto 0) := (others => '0');
-  signal r_px, r_py : unsigned(5 downto 0);
+  -- Render slot (5-bit; counts 0..31, we use 0..23 meaningfully)
+  signal render_idx : unsigned(4 downto 0) := (others => '0');
+  signal r_px, r_py : unsigned(3 downto 0);
   signal r_color    : std_logic_vector(23 downto 0);
   signal r_we       : std_logic;
 begin
@@ -94,14 +94,14 @@ begin
 
   -- Render slot dispatcher.
   -- Slot 0      : erase prev ball
-  -- 1..8        : erase prev P1 paddle pixels
-  -- 9..16       : erase prev P2 paddle pixels
-  -- 17..24      : erase prev obstacle pixels
-  -- 25          : draw new ball
-  -- 26..33      : draw new P1 paddle pixels
-  -- 34..41      : draw new P2 paddle pixels
-  -- 42..49      : draw new obstacle pixels
-  -- 50..63      : idle (we = 0)
+  -- 1..4        : erase prev P1 paddle (4 pixels)
+  -- 5..8        : erase prev P2 paddle (4 pixels)
+  -- 9..11       : erase prev obstacle (3 pixels)
+  -- 12          : draw new ball
+  -- 13..16      : draw new P1 paddle
+  -- 17..20      : draw new P2 paddle
+  -- 21..23      : draw new obstacle
+  -- 24..31      : idle (we = 0)
   process(render_idx, pball_x, pball_y, pp1_y, pp2_y, pobs_y,
           ball_x, ball_y, p1_y_s, p2_y_s, obs_y_s)
     variable idx : integer;
@@ -114,31 +114,31 @@ begin
 
     if idx = 0 then
       r_px <= pball_x; r_py <= pball_y; r_color <= x"000000";
-    elsif idx >= 1 and idx <= 8 then
-      r_px <= to_unsigned(P1_X, 6);
-      r_py <= pp1_y + to_unsigned(idx - 1, 6);
+    elsif idx >= 1 and idx <= 4 then
+      r_px <= to_unsigned(P1_X, 4);
+      r_py <= pp1_y + to_unsigned(idx - 1, 4);
       r_color <= x"000000";
-    elsif idx >= 9 and idx <= 16 then
-      r_px <= to_unsigned(P2_X, 6);
-      r_py <= pp2_y + to_unsigned(idx - 9, 6);
+    elsif idx >= 5 and idx <= 8 then
+      r_px <= to_unsigned(P2_X, 4);
+      r_py <= pp2_y + to_unsigned(idx - 5, 4);
       r_color <= x"000000";
-    elsif idx >= 17 and idx <= 24 then
-      r_px <= to_unsigned(OBS_X, 6);
-      r_py <= pobs_y + to_unsigned(idx - 17, 6);
+    elsif idx >= 9 and idx <= 11 then
+      r_px <= to_unsigned(OBS_X, 4);
+      r_py <= pobs_y + to_unsigned(idx - 9, 4);
       r_color <= x"000000";
-    elsif idx = 25 then
+    elsif idx = 12 then
       r_px <= ball_x; r_py <= ball_y; r_color <= x"FFFF00";
-    elsif idx >= 26 and idx <= 33 then
-      r_px <= to_unsigned(P1_X, 6);
-      r_py <= p1_y_s + to_unsigned(idx - 26, 6);
+    elsif idx >= 13 and idx <= 16 then
+      r_px <= to_unsigned(P1_X, 4);
+      r_py <= p1_y_s + to_unsigned(idx - 13, 4);
       r_color <= x"FFFFFF";
-    elsif idx >= 34 and idx <= 41 then
-      r_px <= to_unsigned(P2_X, 6);
-      r_py <= p2_y_s + to_unsigned(idx - 34, 6);
+    elsif idx >= 17 and idx <= 20 then
+      r_px <= to_unsigned(P2_X, 4);
+      r_py <= p2_y_s + to_unsigned(idx - 17, 4);
       r_color <= x"FFFFFF";
-    elsif idx >= 42 and idx <= 49 then
-      r_px <= to_unsigned(OBS_X, 6);
-      r_py <= obs_y_s + to_unsigned(idx - 42, 6);
+    elsif idx >= 21 and idx <= 23 then
+      r_px <= to_unsigned(OBS_X, 4);
+      r_py <= obs_y_s + to_unsigned(idx - 21, 4);
       r_color <= x"808080";
     else
       r_we <= '0';
@@ -151,13 +151,13 @@ begin
     if rising_edge(clk) then
       if rst = '1' then
         state    <= S_IDLE;
-        ball_x   <= to_unsigned(5, 6);
-        ball_y   <= to_unsigned(32, 6);
+        ball_x   <= to_unsigned(3, 4);
+        ball_y   <= to_unsigned(8, 4);
         ball_dx  <= '0';
         ball_dy  <= '0';
-        p1_y_s   <= to_unsigned(28, 6);
-        p2_y_s   <= to_unsigned(28, 6);
-        obs_y_s  <= to_unsigned(28, 6);
+        p1_y_s   <= to_unsigned(6, 4);
+        p2_y_s   <= to_unsigned(6, 4);
+        obs_y_s  <= to_unsigned(6, 4);
         obs_dy_s <= '0';
         scp1     <= (others => '0');
         scp2     <= (others => '0');
@@ -167,11 +167,11 @@ begin
         snd_sel    <= "00";
         snd_active <= (others => '0');
         snd_cnt    <= (others => '0');
-        pball_x    <= to_unsigned(5, 6);
-        pball_y    <= to_unsigned(32, 6);
-        pp1_y      <= to_unsigned(28, 6);
-        pp2_y      <= to_unsigned(28, 6);
-        pobs_y     <= to_unsigned(28, 6);
+        pball_x    <= to_unsigned(3, 4);
+        pball_y    <= to_unsigned(8, 4);
+        pp1_y      <= to_unsigned(6, 4);
+        pp2_y      <= to_unsigned(6, 4);
+        pobs_y     <= to_unsigned(6, 4);
         render_idx <= (others => '0');
       else
         tick_cnt <= tick_cnt + 1;
@@ -182,8 +182,8 @@ begin
 
         case state is
           when S_IDLE =>
-            ball_x   <= to_unsigned(5, 6);
-            ball_y   <= to_unsigned(32, 6);
+            ball_x   <= to_unsigned(3, 4);
+            ball_y   <= to_unsigned(8, 4);
             ball_dx  <= '0';
             ball_dy  <= '0';
             ball_div <= BALL_DIV_INIT;
@@ -226,7 +226,7 @@ begin
 
             if ball_tick = '1' then
               -- Score detection (boundary based, mirrors simulate.py).
-              -- Ball physically reaches x=0/63 first; scoring fires on the next ball_tick.
+              -- Ball physically reaches x=0/15 first; scoring fires on the next ball_tick.
               if ball_x = 0 then
                 if scp2 = 9 then scp2 <= (others => '0');
                 else scp2 <= scp2 + 1;
@@ -259,14 +259,14 @@ begin
                 if ball_x = P1_X + 1 and ball_dx = '1' then
                   if ball_y >= p1_y_s and ball_y <= p1_y_s + PADDLE_LEN - 1 then
                     ball_dx <= '0';
-                    if (ball_y - p1_y_s) < 4 then
+                    if (ball_y - p1_y_s) < 2 then
                       ball_dy <= '1';
                     else
                       ball_dy <= '0';
                     end if;
                     if rally_cnt = 7 then
                       rally_cnt <= (others => '0');
-                      if ball_div > 8 then
+                      if ball_div > 2 then
                         ball_div <= '0' & ball_div(15 downto 1);  -- divide by 2
                       end if;
                     else
@@ -281,14 +281,14 @@ begin
                 if ball_x = P2_X - 1 and ball_dx = '0' then
                   if ball_y >= p2_y_s and ball_y <= p2_y_s + PADDLE_LEN - 1 then
                     ball_dx <= '1';
-                    if (ball_y - p2_y_s) < 4 then
+                    if (ball_y - p2_y_s) < 2 then
                       ball_dy <= '1';
                     else
                       ball_dy <= '0';
                     end if;
                     if rally_cnt = 7 then
                       rally_cnt <= (others => '0');
-                      if ball_div > 8 then
+                      if ball_div > 2 then
                         ball_div <= '0' & ball_div(15 downto 1);
                       end if;
                     else
@@ -328,16 +328,20 @@ begin
             state <= S_IDLE;
         end case;
 
-        -- Render slot counter rolls 0..63 continuously
+        -- Render slot counter rolls 0..31 continuously (5-bit natural overflow)
         render_idx <= render_idx + 1;
 
-        -- Update previous-position cache once per game tick (use ball_tick as proxy)
+        -- Update previous-position cache per object tick (trail fix)
         if ball_tick = '1' then
           pball_x <= ball_x;
           pball_y <= ball_y;
-          pp1_y   <= p1_y_s;
-          pp2_y   <= p2_y_s;
-          pobs_y  <= obs_y_s;
+        end if;
+        if paddle_tick = '1' then
+          pp1_y <= p1_y_s;
+          pp2_y <= p2_y_s;
+        end if;
+        if obs_tick = '1' then
+          pobs_y <= obs_y_s;
         end if;
       end if;
     end if;

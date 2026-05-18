@@ -6,18 +6,18 @@ from copy import deepcopy
 from dataclasses import dataclass
 
 # --- constants ---
-SCREEN_W = 64
-SCREEN_H = 64
+SCREEN_W = 16
+SCREEN_H = 16
 P1_X = 1
-P2_X = 62
-OBS_X = 31
-PADDLE_LEN = 8
-OBS_LEN = 8
+P2_X = 14
+OBS_X = 8
+PADDLE_LEN = 4
+OBS_LEN = 3
 
-BALL_DIV_INIT = 64
-PADDLE_DIV = 32
-OBS_DIV = 48
-BALL_DIV_MIN = 8       # Lower clamp for ball_div under rally acceleration
+BALL_DIV_INIT = 4
+PADDLE_DIV = 4
+OBS_DIV = 6
+BALL_DIV_MIN = 2       # Lower clamp for ball_div under rally acceleration
 RALLY_THRESH = 8       # Number of paddle hits before ball_div halves
 
 SND_DUR_SHORT = 0x4000
@@ -45,13 +45,13 @@ NO_INPUT = Inputs(p1_up=0, p1_dn=0, p2_up=0, p2_dn=0, rst=0, start=0)
 @dataclass
 class GameState:
     state: str = "IDLE"            # "IDLE" | "PLAY" | "SCORED"
-    ball_x: int = 5
-    ball_y: int = 32
+    ball_x: int = 3
+    ball_y: int = 8
     ball_dx: int = 0               # 0=+1 (right), 1=-1 (left)
     ball_dy: int = 0               # 0=+1 (down),  1=-1 (up)
-    p1_y: int = 28
-    p2_y: int = 28
-    obs_y: int = 28
+    p1_y: int = 6
+    p2_y: int = 6
+    obs_y: int = 6
     obs_dy: int = 0
     score_p1: int = 0
     score_p2: int = 0
@@ -158,7 +158,7 @@ def step(s: GameState, inp: Inputs) -> GameState:
 
     if s.state == "IDLE":
         # Reset ball position when entering IDLE; resume on START
-        s.ball_x, s.ball_y = 5, 32
+        s.ball_x, s.ball_y = 3, 8
         s.ball_dx, s.ball_dy = 0, 0
         s.ball_div = BALL_DIV_INIT
         s.rally_cnt = 0
