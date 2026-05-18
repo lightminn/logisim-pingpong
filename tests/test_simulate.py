@@ -1,5 +1,5 @@
 import unittest
-from simulate import GameState, step, Inputs
+from simulate import GameState, step, Inputs, BALL_DIV_INIT
 
 NO_INPUT = Inputs(p1_up=0, p1_dn=0, p2_up=0, p2_dn=0, rst=0, start=0)
 
@@ -193,6 +193,50 @@ class TestObstacle(unittest.TestCase):
         s.tick_cnt = 0
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.ball_dx, 0, "ball missed obstacle — direction unchanged")
+
+
+class TestRallyAccel(unittest.TestCase):
+    def test_eight_paddle_hits_halves_ball_div(self):
+        s = GameState.initial()
+        s.state = "PLAY"
+        initial_div = s.ball_div
+        # Simulate 8 paddle hits by directly calling helper paths
+        from simulate import _paddle_collision
+        s.ball_x = 2
+        s.ball_dx = 1
+        s.p1_y = 28
+        s.ball_y = 30
+        for _ in range(8):
+            _paddle_collision(s)
+            # Reset ball for next "hit"
+            s.ball_dx = 1
+            s.ball_x = 2
+        # rally_cnt should have wrapped, ball_div halved
+        self.assertEqual(s.ball_div, initial_div // 2)
+        self.assertEqual(s.rally_cnt, 0)
+
+    def test_score_resets_ball_div(self):
+        s = GameState.initial()
+        s.state = "PLAY"
+        s.ball_div = 8  # minimum
+        s.ball_x, s.ball_y, s.ball_dx = 63, 30, 0
+        s.tick_cnt = 0
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.ball_div, BALL_DIV_INIT)
+
+    def test_ball_div_clamps_at_8(self):
+        s = GameState.initial()
+        s.ball_div = 8
+        from simulate import _paddle_collision
+        s.ball_x = 2
+        s.ball_dx = 1
+        s.p1_y = 28
+        s.ball_y = 30
+        for _ in range(16):
+            _paddle_collision(s)
+            s.ball_dx = 1
+            s.ball_x = 2
+        self.assertGreaterEqual(s.ball_div, 8)
 
 
 if __name__ == "__main__":

@@ -87,6 +87,10 @@ def _paddle_collision(s: GameState) -> None:
             offset = s.ball_y - s.p1_y
             s.ball_dy = 1 if offset < PADDLE_LEN // 2 else 0
             s.rally_cnt += 1
+            if s.rally_cnt >= 8:
+                s.rally_cnt = 0
+                if s.ball_div > 8:
+                    s.ball_div //= 2
     # P2 collision
     if s.ball_x == P2_X - 1 and s.ball_dx == 0:
         if s.p2_y <= s.ball_y <= s.p2_y + PADDLE_LEN - 1:
@@ -94,6 +98,10 @@ def _paddle_collision(s: GameState) -> None:
             offset = s.ball_y - s.p2_y
             s.ball_dy = 1 if offset < PADDLE_LEN // 2 else 0
             s.rally_cnt += 1
+            if s.rally_cnt >= 8:
+                s.rally_cnt = 0
+                if s.ball_div > 8:
+                    s.ball_div //= 2
 
 
 def _obstacle_step(s: GameState) -> None:
@@ -144,9 +152,13 @@ def step(s: GameState, inp: Inputs) -> GameState:
             if s.ball_x == 0:
                 s.score_p2 = (s.score_p2 + 1) % 10
                 s.state = "IDLE"
+                s.ball_div = BALL_DIV_INIT
+                s.rally_cnt = 0
             elif s.ball_x == SCREEN_W - 1:
                 s.score_p1 = (s.score_p1 + 1) % 10
                 s.state = "IDLE"
+                s.ball_div = BALL_DIV_INIT
+                s.rally_cnt = 0
             else:
                 _obstacle_collision(s)
                 _paddle_collision(s)
