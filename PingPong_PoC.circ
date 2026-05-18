@@ -1,0 +1,462 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<project source="4.1.0" version="1.0">
+  <lib desc="#Wiring" name="0">
+    <tool name="Pin"><a name="appearance" val="classic"/></tool>
+  </lib>
+  <lib desc="#Gates" name="1"/>
+  <lib desc="#Plexers" name="2"/>
+  <lib desc="#Arithmetic" name="3"/>
+  <lib desc="#Memory" name="4"/>
+  <lib desc="#I/O" name="5"/>
+  <lib desc="#Base" name="6"/>
+  <main name="main"/>
+  <options>
+    <a name="gateUndefined" val="ignore"/>
+    <a name="simlimit" val="1000"/>
+  </options>
+
+  <circuit name="main">
+    <a name="appearance" val="logisim_evolution"/>
+    <a name="circuit" val="main"/>
+    <a name="simulationFrequency" val="4096.0"/>
+
+    <!-- Clock -->
+    <comp lib="0" loc="(60,60)" name="Clock"><a name="label" val="CLK"/></comp>
+    <comp lib="0" loc="(120,60)" name="Tunnel"><a name="label" val="clk"/></comp>
+
+    <!-- Buttons (input pins) -->
+    <comp lib="0" loc="(60,90)" name="Pin"><a name="label" val="RST"/></comp>
+    <comp lib="0" loc="(120,90)" name="Tunnel"><a name="label" val="rst"/></comp>
+
+    <comp lib="0" loc="(60,120)" name="Pin"><a name="label" val="START"/></comp>
+    <comp lib="0" loc="(120,120)" name="Tunnel"><a name="label" val="start"/></comp>
+
+    <comp lib="0" loc="(60,150)" name="Pin"><a name="label" val="P1_UP"/></comp>
+    <comp lib="0" loc="(120,150)" name="Tunnel"><a name="label" val="p1_up"/></comp>
+
+    <comp lib="0" loc="(60,180)" name="Pin"><a name="label" val="P1_DN"/></comp>
+    <comp lib="0" loc="(120,180)" name="Tunnel"><a name="label" val="p1_dn"/></comp>
+
+    <comp lib="0" loc="(60,210)" name="Pin"><a name="label" val="P2_UP"/></comp>
+    <comp lib="0" loc="(120,210)" name="Tunnel"><a name="label" val="p2_up"/></comp>
+
+    <comp lib="0" loc="(60,240)" name="Pin"><a name="label" val="P2_DN"/></comp>
+    <comp lib="0" loc="(120,240)" name="Tunnel"><a name="label" val="p2_dn"/></comp>
+
+    <!-- Wires from pins to tunnels -->
+    <wire from="(60,60)" to="(120,60)"/>
+    <wire from="(60,90)" to="(120,90)"/>
+    <wire from="(60,120)" to="(120,120)"/>
+    <wire from="(60,150)" to="(120,150)"/>
+    <wire from="(60,180)" to="(120,180)"/>
+    <wire from="(60,210)" to="(120,210)"/>
+    <wire from="(60,240)" to="(120,240)"/>
+
+    <!-- VHDL engine instance -->
+    <comp loc="(300,200)" name="pingpong_engine"><a name="appearance" val="logisim_evolution"/></comp>
+
+    <!-- Tunnels feeding engine inputs -->
+    <comp lib="0" loc="(270,200)" name="Tunnel"><a name="label" val="clk"/></comp>
+    <comp lib="0" loc="(270,220)" name="Tunnel"><a name="label" val="rst"/></comp>
+    <comp lib="0" loc="(270,240)" name="Tunnel"><a name="label" val="start"/></comp>
+    <comp lib="0" loc="(270,260)" name="Tunnel"><a name="label" val="p1_up"/></comp>
+    <comp lib="0" loc="(270,280)" name="Tunnel"><a name="label" val="p1_dn"/></comp>
+    <comp lib="0" loc="(270,300)" name="Tunnel"><a name="label" val="p2_up"/></comp>
+    <comp lib="0" loc="(270,320)" name="Tunnel"><a name="label" val="p2_dn"/></comp>
+
+    <!-- Engine outputs via tunnels -->
+    <comp lib="0" loc="(330,200)" name="Tunnel"><a name="facing" val="west"/><a name="label" val="px"/><a name="width" val="6"/></comp>
+    <comp lib="0" loc="(330,220)" name="Tunnel"><a name="facing" val="west"/><a name="label" val="py"/><a name="width" val="6"/></comp>
+    <comp lib="0" loc="(330,240)" name="Tunnel"><a name="facing" val="west"/><a name="label" val="color"/><a name="width" val="24"/></comp>
+    <comp lib="0" loc="(330,260)" name="Tunnel"><a name="facing" val="west"/><a name="label" val="we"/></comp>
+    <comp lib="0" loc="(330,280)" name="Tunnel"><a name="facing" val="west"/><a name="label" val="score_p1"/><a name="width" val="4"/></comp>
+    <comp lib="0" loc="(330,300)" name="Tunnel"><a name="facing" val="west"/><a name="label" val="score_p2"/><a name="width" val="4"/></comp>
+    <comp lib="0" loc="(330,320)" name="Tunnel"><a name="facing" val="west"/><a name="label" val="snd_out"/></comp>
+
+    <!-- RGB Video display -->
+    <comp lib="5" loc="(600,200)" name="RGB Video">
+      <a name="width" val="64"/>
+      <a name="height" val="64"/>
+    </comp>
+    <comp lib="0" loc="(580,200)" name="Tunnel"><a name="facing" val="east"/><a name="label" val="px"/><a name="width" val="6"/></comp>
+    <comp lib="0" loc="(580,220)" name="Tunnel"><a name="facing" val="east"/><a name="label" val="py"/><a name="width" val="6"/></comp>
+    <comp lib="0" loc="(580,240)" name="Tunnel"><a name="facing" val="east"/><a name="label" val="color"/><a name="width" val="24"/></comp>
+    <comp lib="0" loc="(580,260)" name="Tunnel"><a name="facing" val="east"/><a name="label" val="we"/></comp>
+    <comp lib="0" loc="(580,280)" name="Tunnel"><a name="facing" val="east"/><a name="label" val="clk"/></comp>
+
+    <!-- Hex Digit Displays for scores -->
+    <comp lib="5" loc="(700,400)" name="Hex Digit Display"/>
+    <comp lib="0" loc="(680,400)" name="Tunnel"><a name="facing" val="east"/><a name="label" val="score_p1"/><a name="width" val="4"/></comp>
+
+    <comp lib="5" loc="(800,400)" name="Hex Digit Display"/>
+    <comp lib="0" loc="(780,400)" name="Tunnel"><a name="facing" val="east"/><a name="label" val="score_p2"/><a name="width" val="4"/></comp>
+
+    <!-- Buzzer -->
+    <comp lib="5" loc="(900,400)" name="Buzzer"/>
+    <comp lib="0" loc="(880,400)" name="Tunnel"><a name="facing" val="east"/><a name="label" val="snd_out"/></comp>
+
+  </circuit>
+
+  <vhdl name="pingpong_engine">
+    library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity pingpong_engine is
+  port (
+    clk      : in  std_logic;
+    rst      : in  std_logic;
+    start    : in  std_logic;
+    p1_up    : in  std_logic;
+    p1_dn    : in  std_logic;
+    p2_up    : in  std_logic;
+    p2_dn    : in  std_logic;
+
+    px       : out std_logic_vector(5 downto 0);
+    py       : out std_logic_vector(5 downto 0);
+    color    : out std_logic_vector(23 downto 0);
+    we       : out std_logic;
+
+    score_p1 : out std_logic_vector(3 downto 0);
+    score_p2 : out std_logic_vector(3 downto 0);
+
+    snd_out  : out std_logic
+  );
+end entity pingpong_engine;
+
+architecture rtl of pingpong_engine is
+  -- Geometry
+  constant SCREEN_W   : integer := 64;
+  constant SCREEN_H   : integer := 64;
+  constant P1_X       : integer := 1;
+  constant P2_X       : integer := 62;
+  constant OBS_X      : integer := 31;
+  constant PADDLE_LEN : integer := 8;
+  constant OBS_LEN    : integer := 8;
+
+  -- Timing divisors (must match simulate.py)
+  constant BALL_DIV_INIT : unsigned(15 downto 0) := to_unsigned(64, 16);
+  constant PADDLE_DIV    : unsigned(15 downto 0) := to_unsigned(32, 16);
+  constant OBS_DIV       : unsigned(15 downto 0) := to_unsigned(48, 16);
+
+  -- Sound durations (clk ticks)
+  constant SND_DUR_SHORT : unsigned(15 downto 0) := x"4000";
+  constant SND_DUR_LONG  : unsigned(15 downto 0) := x"8000";
+
+  -- FSM
+  type state_t is (S_IDLE, S_PLAY, S_SCORED);
+  signal state : state_t := S_IDLE;
+
+  -- Game state
+  signal ball_x   : unsigned(5 downto 0) := to_unsigned(5, 6);
+  signal ball_y   : unsigned(5 downto 0) := to_unsigned(32, 6);
+  signal ball_dx  : std_logic := '0';
+  signal ball_dy  : std_logic := '0';
+  signal p1_y_s   : unsigned(5 downto 0) := to_unsigned(28, 6);
+  signal p2_y_s   : unsigned(5 downto 0) := to_unsigned(28, 6);
+  signal obs_y_s  : unsigned(5 downto 0) := to_unsigned(28, 6);
+  signal obs_dy_s : std_logic := '0';
+
+  signal scp1 : unsigned(3 downto 0) := (others =&gt; '0');
+  signal scp2 : unsigned(3 downto 0) := (others =&gt; '0');
+
+  signal ball_div  : unsigned(15 downto 0) := BALL_DIV_INIT;
+  signal rally_cnt : unsigned(2 downto 0)  := (others =&gt; '0');
+
+  signal tick_cnt : unsigned(15 downto 0) := (others =&gt; '0');
+
+  -- Sound
+  signal snd_sel    : std_logic_vector(1 downto 0) := "00";
+  signal snd_active : unsigned(15 downto 0) := (others =&gt; '0');
+  signal snd_cnt    : unsigned(15 downto 0) := (others =&gt; '0');
+
+  -- Tick enable flags (computed combinationally from tick_cnt)
+  signal ball_tick   : std_logic;
+  signal paddle_tick : std_logic;
+  signal obs_tick    : std_logic;
+
+  -- Render cache (previous frame positions)
+  signal pball_x : unsigned(5 downto 0) := to_unsigned(5, 6);
+  signal pball_y : unsigned(5 downto 0) := to_unsigned(32, 6);
+  signal pp1_y, pp2_y : unsigned(5 downto 0) := to_unsigned(28, 6);
+  signal pobs_y       : unsigned(5 downto 0) := to_unsigned(28, 6);
+
+  -- Render slot
+  signal render_idx : unsigned(5 downto 0) := (others =&gt; '0');
+  signal r_px, r_py : unsigned(5 downto 0);
+  signal r_color    : std_logic_vector(23 downto 0);
+  signal r_we       : std_logic;
+begin
+  -- Combinational tick flags
+  ball_tick   &lt;= '1' when (tick_cnt mod ball_div) = 0 else '0';
+  paddle_tick &lt;= '1' when (tick_cnt mod PADDLE_DIV) = 0 else '0';
+  obs_tick    &lt;= '1' when (tick_cnt mod OBS_DIV) = 0 else '0';
+
+  -- Render slot dispatcher.
+  -- Slot 0      : erase prev ball
+  -- 1..8        : erase prev P1 paddle pixels
+  -- 9..16       : erase prev P2 paddle pixels
+  -- 17..24      : erase prev obstacle pixels
+  -- 25          : draw new ball
+  -- 26..33      : draw new P1 paddle pixels
+  -- 34..41      : draw new P2 paddle pixels
+  -- 42..49      : draw new obstacle pixels
+  -- 50..63      : idle (we = 0)
+  process(render_idx, pball_x, pball_y, pp1_y, pp2_y, pobs_y,
+          ball_x, ball_y, p1_y_s, p2_y_s, obs_y_s)
+    variable idx : integer;
+  begin
+    idx := to_integer(render_idx);
+    r_we    &lt;= '1';
+    r_color &lt;= x"000000";
+    r_px    &lt;= (others =&gt; '0');
+    r_py    &lt;= (others =&gt; '0');
+
+    if idx = 0 then
+      r_px &lt;= pball_x; r_py &lt;= pball_y; r_color &lt;= x"000000";
+    elsif idx &gt;= 1 and idx &lt;= 8 then
+      r_px &lt;= to_unsigned(P1_X, 6);
+      r_py &lt;= pp1_y + to_unsigned(idx - 1, 6);
+      r_color &lt;= x"000000";
+    elsif idx &gt;= 9 and idx &lt;= 16 then
+      r_px &lt;= to_unsigned(P2_X, 6);
+      r_py &lt;= pp2_y + to_unsigned(idx - 9, 6);
+      r_color &lt;= x"000000";
+    elsif idx &gt;= 17 and idx &lt;= 24 then
+      r_px &lt;= to_unsigned(OBS_X, 6);
+      r_py &lt;= pobs_y + to_unsigned(idx - 17, 6);
+      r_color &lt;= x"000000";
+    elsif idx = 25 then
+      r_px &lt;= ball_x; r_py &lt;= ball_y; r_color &lt;= x"FFFF00";
+    elsif idx &gt;= 26 and idx &lt;= 33 then
+      r_px &lt;= to_unsigned(P1_X, 6);
+      r_py &lt;= p1_y_s + to_unsigned(idx - 26, 6);
+      r_color &lt;= x"FFFFFF";
+    elsif idx &gt;= 34 and idx &lt;= 41 then
+      r_px &lt;= to_unsigned(P2_X, 6);
+      r_py &lt;= p2_y_s + to_unsigned(idx - 34, 6);
+      r_color &lt;= x"FFFFFF";
+    elsif idx &gt;= 42 and idx &lt;= 49 then
+      r_px &lt;= to_unsigned(OBS_X, 6);
+      r_py &lt;= obs_y_s + to_unsigned(idx - 42, 6);
+      r_color &lt;= x"808080";
+    else
+      r_we &lt;= '0';
+    end if;
+  end process;
+
+  -- Main process
+  process(clk)
+  begin
+    if rising_edge(clk) then
+      if rst = '1' then
+        state    &lt;= S_IDLE;
+        ball_x   &lt;= to_unsigned(5, 6);
+        ball_y   &lt;= to_unsigned(32, 6);
+        ball_dx  &lt;= '0';
+        ball_dy  &lt;= '0';
+        p1_y_s   &lt;= to_unsigned(28, 6);
+        p2_y_s   &lt;= to_unsigned(28, 6);
+        obs_y_s  &lt;= to_unsigned(28, 6);
+        obs_dy_s &lt;= '0';
+        scp1     &lt;= (others =&gt; '0');
+        scp2     &lt;= (others =&gt; '0');
+        ball_div &lt;= BALL_DIV_INIT;
+        rally_cnt&lt;= (others =&gt; '0');
+        tick_cnt &lt;= (others =&gt; '0');
+        snd_sel    &lt;= "00";
+        snd_active &lt;= (others =&gt; '0');
+        snd_cnt    &lt;= (others =&gt; '0');
+        pball_x    &lt;= to_unsigned(5, 6);
+        pball_y    &lt;= to_unsigned(32, 6);
+        pp1_y      &lt;= to_unsigned(28, 6);
+        pp2_y      &lt;= to_unsigned(28, 6);
+        pobs_y     &lt;= to_unsigned(28, 6);
+        render_idx &lt;= (others =&gt; '0');
+      else
+        tick_cnt &lt;= tick_cnt + 1;
+        snd_cnt &lt;= snd_cnt + 1;
+        if snd_active &gt; 0 then
+          snd_active &lt;= snd_active - 1;
+        end if;
+
+        case state is
+          when S_IDLE =&gt;
+            ball_x   &lt;= to_unsigned(5, 6);
+            ball_y   &lt;= to_unsigned(32, 6);
+            ball_dx  &lt;= '0';
+            ball_dy  &lt;= '0';
+            ball_div &lt;= BALL_DIV_INIT;
+            rally_cnt&lt;= (others =&gt; '0');
+            if start = '1' then
+              state &lt;= S_PLAY;
+            end if;
+
+          when S_PLAY =&gt;
+            -- Obstacle oscillation
+            if obs_tick = '1' then
+              if obs_y_s = 0 then
+                obs_dy_s &lt;= '0';
+                obs_y_s &lt;= obs_y_s + 1;
+              elsif obs_y_s = SCREEN_H - OBS_LEN then
+                obs_dy_s &lt;= '1';
+                obs_y_s &lt;= obs_y_s - 1;
+              else
+                if obs_dy_s = '0' then
+                  obs_y_s &lt;= obs_y_s + 1;
+                else
+                  obs_y_s &lt;= obs_y_s - 1;
+                end if;
+              end if;
+            end if;
+
+            -- Paddle movement
+            if paddle_tick = '1' then
+              if p1_up = '1' and p1_dn = '0' and p1_y_s &gt; 0 then
+                p1_y_s &lt;= p1_y_s - 1;
+              elsif p1_dn = '1' and p1_up = '0' and p1_y_s &lt; SCREEN_H - PADDLE_LEN then
+                p1_y_s &lt;= p1_y_s + 1;
+              end if;
+              if p2_up = '1' and p2_dn = '0' and p2_y_s &gt; 0 then
+                p2_y_s &lt;= p2_y_s - 1;
+              elsif p2_dn = '1' and p2_up = '0' and p2_y_s &lt; SCREEN_H - PADDLE_LEN then
+                p2_y_s &lt;= p2_y_s + 1;
+              end if;
+            end if;
+
+            if ball_tick = '1' then
+              -- Score detection (boundary based, mirrors simulate.py).
+              -- Ball physically reaches x=0/63 first; scoring fires on the next ball_tick.
+              if ball_x = 0 then
+                if scp2 = 9 then scp2 &lt;= (others =&gt; '0');
+                else scp2 &lt;= scp2 + 1;
+                end if;
+                state &lt;= S_SCORED;
+                ball_div &lt;= BALL_DIV_INIT;
+                rally_cnt &lt;= (others =&gt; '0');
+                snd_sel    &lt;= "11";
+                snd_active &lt;= SND_DUR_LONG;
+              elsif ball_x = SCREEN_W - 1 then
+                if scp1 = 9 then scp1 &lt;= (others =&gt; '0');
+                else scp1 &lt;= scp1 + 1;
+                end if;
+                state &lt;= S_SCORED;
+                ball_div &lt;= BALL_DIV_INIT;
+                rally_cnt &lt;= (others =&gt; '0');
+                snd_sel    &lt;= "11";
+                snd_active &lt;= SND_DUR_LONG;
+              else
+                -- Obstacle collision
+                if ball_x = OBS_X then
+                  if ball_y &gt;= obs_y_s and ball_y &lt;= obs_y_s + OBS_LEN - 1 then
+                    ball_dx &lt;= not ball_dx;
+                    snd_sel    &lt;= "10";
+                    snd_active &lt;= SND_DUR_SHORT;
+                  end if;
+                end if;
+
+                -- P1 paddle collision
+                if ball_x = P1_X + 1 and ball_dx = '1' then
+                  if ball_y &gt;= p1_y_s and ball_y &lt;= p1_y_s + PADDLE_LEN - 1 then
+                    ball_dx &lt;= '0';
+                    if (ball_y - p1_y_s) &lt; 4 then
+                      ball_dy &lt;= '1';
+                    else
+                      ball_dy &lt;= '0';
+                    end if;
+                    if rally_cnt = 7 then
+                      rally_cnt &lt;= (others =&gt; '0');
+                      if ball_div &gt; 8 then
+                        ball_div &lt;= '0' &amp; ball_div(15 downto 1);  -- divide by 2
+                      end if;
+                    else
+                      rally_cnt &lt;= rally_cnt + 1;
+                    end if;
+                    snd_sel    &lt;= "01";
+                    snd_active &lt;= SND_DUR_SHORT;
+                  end if;
+                end if;
+
+                -- P2 paddle collision
+                if ball_x = P2_X - 1 and ball_dx = '0' then
+                  if ball_y &gt;= p2_y_s and ball_y &lt;= p2_y_s + PADDLE_LEN - 1 then
+                    ball_dx &lt;= '1';
+                    if (ball_y - p2_y_s) &lt; 4 then
+                      ball_dy &lt;= '1';
+                    else
+                      ball_dy &lt;= '0';
+                    end if;
+                    if rally_cnt = 7 then
+                      rally_cnt &lt;= (others =&gt; '0');
+                      if ball_div &gt; 8 then
+                        ball_div &lt;= '0' &amp; ball_div(15 downto 1);
+                      end if;
+                    else
+                      rally_cnt &lt;= rally_cnt + 1;
+                    end if;
+                    snd_sel    &lt;= "01";
+                    snd_active &lt;= SND_DUR_SHORT;
+                  end if;
+                end if;
+
+                -- Wall reflect (top/bottom)
+                if ball_y = 0 then
+                  ball_dy &lt;= '0';
+                  snd_sel    &lt;= "00";
+                  snd_active &lt;= SND_DUR_SHORT;
+                elsif ball_y = SCREEN_H - 1 then
+                  ball_dy &lt;= '1';
+                  snd_sel    &lt;= "00";
+                  snd_active &lt;= SND_DUR_SHORT;
+                end if;
+
+                -- Advance ball
+                if ball_dx = '0' then
+                  ball_x &lt;= ball_x + 1;
+                else
+                  ball_x &lt;= ball_x - 1;
+                end if;
+                if (ball_y = 0) or (ball_dy = '0' and ball_y /= SCREEN_H - 1) then
+                  ball_y &lt;= ball_y + 1;
+                else
+                  ball_y &lt;= ball_y - 1;
+                end if;
+              end if;
+            end if;
+
+          when S_SCORED =&gt;
+            state &lt;= S_IDLE;
+        end case;
+
+        -- Render slot counter rolls 0..63 continuously
+        render_idx &lt;= render_idx + 1;
+
+        -- Update previous-position cache once per game tick (use ball_tick as proxy)
+        if ball_tick = '1' then
+          pball_x &lt;= ball_x;
+          pball_y &lt;= ball_y;
+          pp1_y   &lt;= p1_y_s;
+          pp2_y   &lt;= p2_y_s;
+          pobs_y  &lt;= obs_y_s;
+        end if;
+      end if;
+    end if;
+  end process;
+
+  -- Outputs
+  px       &lt;= std_logic_vector(r_px);
+  py       &lt;= std_logic_vector(r_py);
+  color    &lt;= r_color;
+  we       &lt;= r_we;
+  score_p1 &lt;= std_logic_vector(scp1);
+  score_p2 &lt;= std_logic_vector(scp2);
+  snd_out &lt;= '0' when snd_active = 0 else
+             snd_cnt(7) when snd_sel = "00" else
+             snd_cnt(8) when snd_sel = "01" else
+             snd_cnt(6) when snd_sel = "10" else
+             snd_cnt(9);
+
+end architecture rtl;
+
+  </vhdl>
+</project>
