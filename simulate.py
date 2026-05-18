@@ -17,6 +17,8 @@ OBS_LEN = 8
 BALL_DIV_INIT = 64
 PADDLE_DIV = 32
 OBS_DIV = 48
+BALL_DIV_MIN = 8       # Lower clamp for ball_div under rally acceleration
+RALLY_THRESH = 8       # Number of paddle hits before ball_div halves
 
 
 @dataclass
@@ -87,9 +89,9 @@ def _paddle_collision(s: GameState) -> None:
             offset = s.ball_y - s.p1_y
             s.ball_dy = 1 if offset < PADDLE_LEN // 2 else 0
             s.rally_cnt += 1
-            if s.rally_cnt >= 8:
+            if s.rally_cnt >= RALLY_THRESH:
                 s.rally_cnt = 0
-                if s.ball_div > 8:
+                if s.ball_div > BALL_DIV_MIN:
                     s.ball_div //= 2
     # P2 collision
     if s.ball_x == P2_X - 1 and s.ball_dx == 0:
@@ -98,9 +100,9 @@ def _paddle_collision(s: GameState) -> None:
             offset = s.ball_y - s.p2_y
             s.ball_dy = 1 if offset < PADDLE_LEN // 2 else 0
             s.rally_cnt += 1
-            if s.rally_cnt >= 8:
+            if s.rally_cnt >= RALLY_THRESH:
                 s.rally_cnt = 0
-                if s.ball_div > 8:
+                if s.ball_div > BALL_DIV_MIN:
                     s.ball_div //= 2
 
 
