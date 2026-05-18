@@ -1,0 +1,85 @@
+"""
+Reference model for PingPong PoC. Mirror of pingpong_engine.vhd.
+Spec: SPEC.md
+"""
+from dataclasses import dataclass, field
+
+# --- constants ---
+SCREEN_W = 64
+SCREEN_H = 64
+P1_X = 1
+P2_X = 62
+OBS_X = 31
+PADDLE_LEN = 8
+OBS_LEN = 8
+
+BALL_DIV_INIT = 64
+PADDLE_DIV = 32
+OBS_DIV = 48
+
+
+@dataclass
+class Inputs:
+    p1_up: int
+    p1_dn: int
+    p2_up: int
+    p2_dn: int
+    rst: int
+    start: int
+
+
+@dataclass
+class GameState:
+    state: str = "IDLE"            # "IDLE" | "PLAY" | "SCORED"
+    ball_x: int = 5
+    ball_y: int = 32
+    ball_dx: int = 0               # 0=+1 (right), 1=-1 (left)
+    ball_dy: int = 0               # 0=+1 (down),  1=-1 (up)
+    p1_y: int = 28
+    p2_y: int = 28
+    obs_y: int = 28
+    obs_dy: int = 0
+    score_p1: int = 0
+    score_p2: int = 0
+    ball_div: int = BALL_DIV_INIT
+    rally_cnt: int = 0
+    tick_cnt: int = 0
+
+    @classmethod
+    def initial(cls) -> "GameState":
+        return cls()
+
+
+def _ball_step(s: GameState) -> None:
+    """Advance ball one pixel, handle wall reflection. PLAY state only."""
+    # Top/bottom wall reflection — checked BEFORE move (mirror of VHDL synchronous logic).
+    if s.ball_y == 0:
+        s.ball_dy = 0  # force down
+    elif s.ball_y == 63:
+        s.ball_dy = 1  # force up
+
+    if s.ball_dx == 0:
+        s.ball_x += 1
+    else:
+        s.ball_x -= 1
+    if s.ball_dy == 0:
+        s.ball_y += 1
+    else:
+        s.ball_y -= 1
+
+
+def step(s: GameState, inp: Inputs) -> GameState:
+    """One clock tick. Returns a NEW state (no in-place mutation of caller's state)."""
+    from copy import deepcopy
+    s = deepcopy(s)
+
+    if inp.rst:
+        return GameState.initial()
+
+    if s.state == "PLAY":
+        if s.tick_cnt % s.ball_div == 0:
+            _ball_step(s)
+
+    s.tick_cnt = (s.tick_cnt + 1) & 0xFFFF
+
+    return s
