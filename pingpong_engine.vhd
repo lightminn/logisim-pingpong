@@ -80,23 +80,74 @@ begin
   paddle_tick <= '1' when (tick_cnt mod PADDLE_DIV) = 0 else '0';
   obs_tick    <= '1' when (tick_cnt mod OBS_DIV) = 0 else '0';
 
-  -- Main process: stub for now, just tick_cnt increment
+  -- Main process
   process(clk)
   begin
     if rising_edge(clk) then
       if rst = '1' then
+        state    <= S_IDLE;
+        ball_x   <= to_unsigned(5, 6);
+        ball_y   <= to_unsigned(32, 6);
+        ball_dx  <= '0';
+        ball_dy  <= '0';
+        p1_y_s   <= to_unsigned(28, 6);
+        p2_y_s   <= to_unsigned(28, 6);
+        obs_y_s  <= to_unsigned(28, 6);
+        obs_dy_s <= '0';
+        scp1     <= (others => '0');
+        scp2     <= (others => '0');
+        ball_div <= BALL_DIV_INIT;
+        rally_cnt<= (others => '0');
         tick_cnt <= (others => '0');
       else
         tick_cnt <= tick_cnt + 1;
+
+        case state is
+          when S_IDLE =>
+            ball_x   <= to_unsigned(5, 6);
+            ball_y   <= to_unsigned(32, 6);
+            ball_dx  <= '0';
+            ball_dy  <= '0';
+            ball_div <= BALL_DIV_INIT;
+            rally_cnt<= (others => '0');
+            if start = '1' then
+              state <= S_PLAY;
+            end if;
+
+          when S_PLAY =>
+            if ball_tick = '1' then
+              -- Wall reflect (top/bottom)
+              if ball_y = 0 then
+                ball_dy <= '0';
+              elsif ball_y = SCREEN_H - 1 then
+                ball_dy <= '1';
+              end if;
+
+              -- Advance ball
+              if ball_dx = '0' then
+                ball_x <= ball_x + 1;
+              else
+                ball_x <= ball_x - 1;
+              end if;
+              if (ball_y = 0) or (ball_dy = '0' and ball_y /= SCREEN_H - 1) then
+                ball_y <= ball_y + 1;
+              else
+                ball_y <= ball_y - 1;
+              end if;
+            end if;
+
+          when S_SCORED =>
+            state <= S_IDLE;
+        end case;
       end if;
     end if;
   end process;
 
-  -- Outputs (stubbed)
+  -- Outputs
   px       <= std_logic_vector(ball_x);
   py       <= std_logic_vector(ball_y);
   color    <= x"FFFF00";
-  we       <= '0';
+  we       <= '1' when state = S_PLAY else '0';
   score_p1 <= std_logic_vector(scp1);
   score_p2 <= std_logic_vector(scp2);
   snd_out  <= '0';
