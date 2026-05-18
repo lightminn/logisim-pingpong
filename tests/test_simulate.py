@@ -239,5 +239,49 @@ class TestRallyAccel(unittest.TestCase):
         self.assertGreaterEqual(s.ball_div, 8)
 
 
+class TestSound(unittest.TestCase):
+    def test_wall_hit_sets_snd_sel_00(self):
+        s = GameState.initial()
+        s.state = "PLAY"
+        s.ball_x, s.ball_y, s.ball_dy = 30, 0, 1
+        s.tick_cnt = 0
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.snd_sel, 0b00)
+        self.assertGreater(s2.snd_active, 0)
+
+    def test_paddle_hit_sets_snd_sel_01(self):
+        s = GameState.initial()
+        s.state = "PLAY"
+        s.ball_x, s.ball_y, s.ball_dx = 2, 30, 1
+        s.p1_y = 28
+        s.tick_cnt = 0
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.snd_sel, 0b01)
+
+    def test_obstacle_hit_sets_snd_sel_10(self):
+        s = GameState.initial()
+        s.state = "PLAY"
+        s.ball_x, s.ball_y, s.ball_dx = 31, 30, 0
+        s.obs_y = 28
+        s.tick_cnt = 0
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.snd_sel, 0b10)
+
+    def test_score_sets_snd_sel_11(self):
+        s = GameState.initial()
+        s.state = "PLAY"
+        s.ball_x, s.ball_y, s.ball_dx = 63, 30, 0
+        s.tick_cnt = 0
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.snd_sel, 0b11)
+
+    def test_snd_active_decays(self):
+        s = GameState.initial()
+        s.state = "PLAY"
+        s.snd_active = 5
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.snd_active, 4)
+
+
 if __name__ == "__main__":
     unittest.main()

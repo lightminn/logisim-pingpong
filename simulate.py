@@ -20,6 +20,9 @@ OBS_DIV = 48
 BALL_DIV_MIN = 8       # Lower clamp for ball_div under rally acceleration
 RALLY_THRESH = 8       # Number of paddle hits before ball_div halves
 
+SND_DUR_SHORT = 0x4000
+SND_DUR_LONG = 0x8000
+
 
 @dataclass
 class Inputs:
@@ -47,6 +50,8 @@ class GameState:
     ball_div: int = BALL_DIV_INIT
     rally_cnt: int = 0
     tick_cnt: int = 0
+    snd_sel: int = 0
+    snd_active: int = 0
 
     @classmethod
     def initial(cls) -> "GameState":
@@ -56,6 +61,8 @@ class GameState:
 def _ball_step(s: GameState) -> None:
     """Advance ball one pixel, handle wall reflection. PLAY state only."""
     # Top/bottom wall reflection — checked BEFORE move (mirror of VHDL synchronous logic).
+    if s.ball_y == 0 or s.ball_y == SCREEN_H - 1:
+        _trigger_sound(s, 0b00, SND_DUR_SHORT)
     if s.ball_y == 0:
         s.ball_dy = 0  # force down
     elif s.ball_y == SCREEN_H - 1:
@@ -93,6 +100,7 @@ def _paddle_collision(s: GameState) -> None:
                 s.rally_cnt = 0
                 if s.ball_div > BALL_DIV_MIN:
                     s.ball_div //= 2
+            _trigger_sound(s, 0b01, SND_DUR_SHORT)
     # P2 collision
     if s.ball_x == P2_X - 1 and s.ball_dx == 0:
         if s.p2_y <= s.ball_y <= s.p2_y + PADDLE_LEN - 1:
@@ -104,6 +112,7 @@ def _paddle_collision(s: GameState) -> None:
                 s.rally_cnt = 0
                 if s.ball_div > BALL_DIV_MIN:
                     s.ball_div //= 2
+            _trigger_sound(s, 0b01, SND_DUR_SHORT)
 
 
 def _obstacle_step(s: GameState) -> None:
@@ -121,11 +130,20 @@ def _obstacle_collision(s: GameState) -> None:
     if s.ball_x == OBS_X:
         if s.obs_y <= s.ball_y <= s.obs_y + OBS_LEN - 1:
             s.ball_dx = 1 - s.ball_dx
+            _trigger_sound(s, 0b10, SND_DUR_SHORT)
+
+
+def _trigger_sound(s: GameState, sel: int, dur: int) -> None:
+    s.snd_sel = sel
+    s.snd_active = dur
 
 
 def step(s: GameState, inp: Inputs) -> GameState:
     """One clock tick. Returns a NEW state (no in-place mutation of caller's state)."""
     s = deepcopy(s)
+
+    if s.snd_active > 0:
+        s.snd_active -= 1
 
     if inp.rst:
         return GameState.initial()
@@ -156,11 +174,13 @@ def step(s: GameState, inp: Inputs) -> GameState:
                 s.state = "IDLE"
                 s.ball_div = BALL_DIV_INIT
                 s.rally_cnt = 0
+                _trigger_sound(s, 0b11, SND_DUR_LONG)
             elif s.ball_x == SCREEN_W - 1:
                 s.score_p1 = (s.score_p1 + 1) % 10
                 s.state = "IDLE"
                 s.ball_div = BALL_DIV_INIT
                 s.rally_cnt = 0
+                _trigger_sound(s, 0b11, SND_DUR_LONG)
             else:
                 _obstacle_collision(s)
                 _paddle_collision(s)
