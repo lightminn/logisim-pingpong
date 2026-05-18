@@ -1114,13 +1114,15 @@ git commit -m "Add ball movement, wall reflection, IDLE/PLAY transition"
 After the ball advance lines, add:
 
 ```vhdl
-              -- Score detection (after move). ball_x will be 0 if moved past P1, 63 if past P2.
-              if ball_dx = '1' and ball_x = 1 then  -- about to become 0
+              -- Score detection (boundary based, mirrors simulate.py).
+              -- Reads current ball_x BEFORE the advance signal assignment completes;
+              -- ball physically reaches x=0/63 on cycle N, scoring fires on cycle N+ball_div.
+              if ball_x = 0 then
                 if scp2 = 9 then scp2 <= (others => '0');
                 else scp2 <= scp2 + 1;
                 end if;
                 state <= S_SCORED;
-              elsif ball_dx = '0' and ball_x = SCREEN_W - 2 then  -- about to become 63
+              elsif ball_x = SCREEN_W - 1 then
                 if scp1 = 9 then scp1 <= (others => '0');
                 else scp1 <= scp1 + 1;
                 end if;
