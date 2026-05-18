@@ -155,7 +155,6 @@ class TestPaddleCollision(unittest.TestCase):
 
 class TestObstacle(unittest.TestCase):
     def test_obstacle_oscillates_y(self):
-        from simulate import OBS_DIV
         s = GameState.initial()
         s.state = "PLAY"
         s.obs_y = 0
@@ -173,6 +172,27 @@ class TestObstacle(unittest.TestCase):
         s.tick_cnt = 0
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.ball_dx, 1, "ball must reverse at obstacle")
+
+    def test_obstacle_bottom_wall_clamp(self):
+        # obs_y = 56 makes obstacle bottom = 56+7 = 63 = SCREEN_H-1
+        s = GameState.initial()
+        s.state = "PLAY"
+        s.obs_y = 56
+        s.obs_dy = 0  # moving down (clamped at bottom)
+        s.tick_cnt = 0
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.obs_dy, 1, "obstacle at bottom must flip direction to up")
+        self.assertEqual(s2.obs_y, 55)
+
+    def test_ball_misses_obstacle(self):
+        # ball at OBS_X but outside obstacle's y range — no reflection
+        s = GameState.initial()
+        s.state = "PLAY"
+        s.ball_x, s.ball_y, s.ball_dx = 31, 10, 0  # at OBS_X, y outside obs range
+        s.obs_y = 28  # obstacle covers 28..35
+        s.tick_cnt = 0
+        s2 = step(s, NO_INPUT)
+        self.assertEqual(s2.ball_dx, 0, "ball missed obstacle — direction unchanged")
 
 
 if __name__ == "__main__":

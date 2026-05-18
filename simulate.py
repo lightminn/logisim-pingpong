@@ -97,6 +97,8 @@ def _paddle_collision(s: GameState) -> None:
 
 
 def _obstacle_step(s: GameState) -> None:
+    """Advance obstacle 1px, handle top/bottom wall clamp.
+    Clamp check happens BEFORE move (mirror of VHDL synchronous logic)."""
     if s.obs_y == 0:
         s.obs_dy = 0  # force down
     elif s.obs_y + OBS_LEN - 1 == SCREEN_H - 1:
@@ -105,6 +107,7 @@ def _obstacle_step(s: GameState) -> None:
 
 
 def _obstacle_collision(s: GameState) -> None:
+    """Flip ball_dx if ball is at OBS_X column AND inside obstacle vertical range."""
     if s.ball_x == OBS_X:
         if s.obs_y <= s.ball_y <= s.obs_y + OBS_LEN - 1:
             s.ball_dx = 1 - s.ball_dx
