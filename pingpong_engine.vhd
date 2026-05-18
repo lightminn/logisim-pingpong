@@ -115,24 +115,96 @@ begin
             end if;
 
           when S_PLAY =>
-            if ball_tick = '1' then
-              -- Wall reflect (top/bottom)
-              if ball_y = 0 then
-                ball_dy <= '0';
-              elsif ball_y = SCREEN_H - 1 then
-                ball_dy <= '1';
+            -- Paddle movement
+            if paddle_tick = '1' then
+              if p1_up = '1' and p1_dn = '0' and p1_y_s > 0 then
+                p1_y_s <= p1_y_s - 1;
+              elsif p1_dn = '1' and p1_up = '0' and p1_y_s + PADDLE_LEN < SCREEN_H then
+                p1_y_s <= p1_y_s + 1;
               end if;
+              if p2_up = '1' and p2_dn = '0' and p2_y_s > 0 then
+                p2_y_s <= p2_y_s - 1;
+              elsif p2_dn = '1' and p2_up = '0' and p2_y_s + PADDLE_LEN < SCREEN_H then
+                p2_y_s <= p2_y_s + 1;
+              end if;
+            end if;
 
-              -- Advance ball
-              if ball_dx = '0' then
-                ball_x <= ball_x + 1;
+            if ball_tick = '1' then
+              -- Score detection (boundary based, mirrors simulate.py).
+              -- Ball physically reaches x=0/63 first; scoring fires on the next ball_tick.
+              if ball_x = 0 then
+                if scp2 = 9 then scp2 <= (others => '0');
+                else scp2 <= scp2 + 1;
+                end if;
+                state <= S_SCORED;
+                ball_div <= BALL_DIV_INIT;
+                rally_cnt <= (others => '0');
+              elsif ball_x = SCREEN_W - 1 then
+                if scp1 = 9 then scp1 <= (others => '0');
+                else scp1 <= scp1 + 1;
+                end if;
+                state <= S_SCORED;
+                ball_div <= BALL_DIV_INIT;
+                rally_cnt <= (others => '0');
               else
-                ball_x <= ball_x - 1;
-              end if;
-              if (ball_y = 0) or (ball_dy = '0' and ball_y /= SCREEN_H - 1) then
-                ball_y <= ball_y + 1;
-              else
-                ball_y <= ball_y - 1;
+                -- P1 paddle collision
+                if ball_x = P1_X + 1 and ball_dx = '1' then
+                  if ball_y >= p1_y_s and ball_y <= p1_y_s + PADDLE_LEN - 1 then
+                    ball_dx <= '0';
+                    if (ball_y - p1_y_s) < 4 then
+                      ball_dy <= '1';
+                    else
+                      ball_dy <= '0';
+                    end if;
+                    if rally_cnt = 7 then
+                      rally_cnt <= (others => '0');
+                      if ball_div > 8 then
+                        ball_div <= '0' & ball_div(15 downto 1);  -- divide by 2
+                      end if;
+                    else
+                      rally_cnt <= rally_cnt + 1;
+                    end if;
+                  end if;
+                end if;
+
+                -- P2 paddle collision
+                if ball_x = P2_X - 1 and ball_dx = '0' then
+                  if ball_y >= p2_y_s and ball_y <= p2_y_s + PADDLE_LEN - 1 then
+                    ball_dx <= '1';
+                    if (ball_y - p2_y_s) < 4 then
+                      ball_dy <= '1';
+                    else
+                      ball_dy <= '0';
+                    end if;
+                    if rally_cnt = 7 then
+                      rally_cnt <= (others => '0');
+                      if ball_div > 8 then
+                        ball_div <= '0' & ball_div(15 downto 1);
+                      end if;
+                    else
+                      rally_cnt <= rally_cnt + 1;
+                    end if;
+                  end if;
+                end if;
+
+                -- Wall reflect (top/bottom)
+                if ball_y = 0 then
+                  ball_dy <= '0';
+                elsif ball_y = SCREEN_H - 1 then
+                  ball_dy <= '1';
+                end if;
+
+                -- Advance ball
+                if ball_dx = '0' then
+                  ball_x <= ball_x + 1;
+                else
+                  ball_x <= ball_x - 1;
+                end if;
+                if (ball_y = 0) or (ball_dy = '0' and ball_y /= SCREEN_H - 1) then
+                  ball_y <= ball_y + 1;
+                else
+                  ball_y <= ball_y - 1;
+                end if;
               end if;
             end if;
 
