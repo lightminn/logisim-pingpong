@@ -31,13 +31,13 @@ architecture rtl of pingpong_engine is
   constant P1_X       : integer := 1;
   constant P2_X       : integer := 14;
   constant OBS_X      : integer := 8;
-  constant PADDLE_LEN : integer := 4;
-  constant OBS_LEN    : integer := 3;
+  constant PADDLE_LEN : integer := 3;
+  constant OBS_LEN    : integer := 2;
 
-  -- Timing divisors (must match simulate.py)
-  constant BALL_DIV_INIT : unsigned(15 downto 0) := to_unsigned(4, 16);
-  constant PADDLE_DIV    : unsigned(15 downto 0) := to_unsigned(4, 16);
-  constant OBS_DIV       : unsigned(15 downto 0) := to_unsigned(6, 16);
+  -- Timing divisors (must match simulate.py; all must be >= render_slot_total=18)
+  constant BALL_DIV_INIT : unsigned(15 downto 0) := to_unsigned(36, 16);
+  constant PADDLE_DIV    : unsigned(15 downto 0) := to_unsigned(24, 16);
+  constant OBS_DIV       : unsigned(15 downto 0) := to_unsigned(24, 16);
 
   -- Sound durations (clk ticks)
   constant SND_DUR_SHORT : unsigned(15 downto 0) := x"4000";
@@ -94,14 +94,14 @@ begin
 
   -- Render slot dispatcher.
   -- Slot 0      : erase prev ball
-  -- 1..4        : erase prev P1 paddle (4 pixels)
-  -- 5..8        : erase prev P2 paddle (4 pixels)
-  -- 9..11       : erase prev obstacle (3 pixels)
-  -- 12          : draw new ball
-  -- 13..16      : draw new P1 paddle
-  -- 17..20      : draw new P2 paddle
-  -- 21..23      : draw new obstacle
-  -- 24..31      : idle (we = 0)
+  -- 1..3        : erase prev P1 paddle (3 pixels)
+  -- 4..6        : erase prev P2 paddle (3 pixels)
+  -- 7..8        : erase prev obstacle (2 pixels)
+  -- 9           : draw new ball
+  -- 10..12      : draw new P1 paddle (3 pixels)
+  -- 13..15      : draw new P2 paddle (3 pixels)
+  -- 16..17      : draw new obstacle (2 pixels)
+  -- 18..31      : idle (we = 0)   -- render_slot_total = 18
   process(render_idx, pball_x, pball_y, pp1_y, pp2_y, pobs_y,
           ball_x, ball_y, p1_y_s, p2_y_s, obs_y_s)
     variable idx : integer;
@@ -114,31 +114,31 @@ begin
 
     if idx = 0 then
       r_px <= pball_x; r_py <= pball_y; r_color <= x"000000";
-    elsif idx >= 1 and idx <= 4 then
+    elsif idx >= 1 and idx <= 3 then
       r_px <= to_unsigned(P1_X, 4);
       r_py <= pp1_y + to_unsigned(idx - 1, 4);
       r_color <= x"000000";
-    elsif idx >= 5 and idx <= 8 then
+    elsif idx >= 4 and idx <= 6 then
       r_px <= to_unsigned(P2_X, 4);
-      r_py <= pp2_y + to_unsigned(idx - 5, 4);
+      r_py <= pp2_y + to_unsigned(idx - 4, 4);
       r_color <= x"000000";
-    elsif idx >= 9 and idx <= 11 then
+    elsif idx >= 7 and idx <= 8 then
       r_px <= to_unsigned(OBS_X, 4);
-      r_py <= pobs_y + to_unsigned(idx - 9, 4);
+      r_py <= pobs_y + to_unsigned(idx - 7, 4);
       r_color <= x"000000";
-    elsif idx = 12 then
+    elsif idx = 9 then
       r_px <= ball_x; r_py <= ball_y; r_color <= x"FFFF00";
-    elsif idx >= 13 and idx <= 16 then
+    elsif idx >= 10 and idx <= 12 then
       r_px <= to_unsigned(P1_X, 4);
-      r_py <= p1_y_s + to_unsigned(idx - 13, 4);
+      r_py <= p1_y_s + to_unsigned(idx - 10, 4);
       r_color <= x"FFFFFF";
-    elsif idx >= 17 and idx <= 20 then
+    elsif idx >= 13 and idx <= 15 then
       r_px <= to_unsigned(P2_X, 4);
-      r_py <= p2_y_s + to_unsigned(idx - 17, 4);
+      r_py <= p2_y_s + to_unsigned(idx - 13, 4);
       r_color <= x"FFFFFF";
-    elsif idx >= 21 and idx <= 23 then
+    elsif idx >= 16 and idx <= 17 then
       r_px <= to_unsigned(OBS_X, 4);
-      r_py <= obs_y_s + to_unsigned(idx - 21, 4);
+      r_py <= obs_y_s + to_unsigned(idx - 16, 4);
       r_color <= x"808080";
     else
       r_we <= '0';
@@ -259,14 +259,15 @@ begin
                 if ball_x = P1_X + 1 and ball_dx = '1' then
                   if ball_y >= p1_y_s and ball_y <= p1_y_s + PADDLE_LEN - 1 then
                     ball_dx <= '0';
-                    if (ball_y - p1_y_s) < 2 then
+                    if (ball_y - p1_y_s) < 1 then
                       ball_dy <= '1';
                     else
                       ball_dy <= '0';
                     end if;
                     if rally_cnt = 7 then
                       rally_cnt <= (others => '0');
-                      if ball_div > 2 then
+                      -- Only halve if result >= BALL_DIV_MIN=18 (i.e., ball_div >= 36)
+                      if ('0' & ball_div(15 downto 1)) >= to_unsigned(18, 16) then
                         ball_div <= '0' & ball_div(15 downto 1);  -- divide by 2
                       end if;
                     else
@@ -281,14 +282,15 @@ begin
                 if ball_x = P2_X - 1 and ball_dx = '0' then
                   if ball_y >= p2_y_s and ball_y <= p2_y_s + PADDLE_LEN - 1 then
                     ball_dx <= '1';
-                    if (ball_y - p2_y_s) < 2 then
+                    if (ball_y - p2_y_s) < 1 then
                       ball_dy <= '1';
                     else
                       ball_dy <= '0';
                     end if;
                     if rally_cnt = 7 then
                       rally_cnt <= (others => '0');
-                      if ball_div > 2 then
+                      -- Only halve if result >= BALL_DIV_MIN=18 (i.e., ball_div >= 36)
+                      if ('0' & ball_div(15 downto 1)) >= to_unsigned(18, 16) then
                         ball_div <= '0' & ball_div(15 downto 1);
                       end if;
                     else

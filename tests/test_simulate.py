@@ -90,12 +90,12 @@ class TestPaddleInput(unittest.TestCase):
 
     def test_p1_cannot_go_below_bottom(self):
         s = GameState.initial()
-        s.p1_y = 12  # paddle bottom = 12+3 = 15 (max for 16x16)
+        s.p1_y = 13  # paddle bottom = 13+2 = 15 (max for 16x16, PADDLE_LEN=3)
         s.state = "PLAY"
         s.tick_cnt = 0
         inp = Inputs(p1_up=0, p1_dn=1, p2_up=0, p2_dn=0, rst=0, start=0)
         s2 = step(s, inp)
-        self.assertEqual(s2.p1_y, 12)
+        self.assertEqual(s2.p1_y, 13)
 
 
 class TestPaddleCollision(unittest.TestCase):
@@ -117,7 +117,7 @@ class TestPaddleCollision(unittest.TestCase):
         self.assertEqual(s2.ball_dy, 1, "top-half hit must send ball up")
 
     def test_bottom_half_hit_sends_ball_down(self):
-        # offset=2 (= PADDLE_LEN//2): first bottom-half pixel → ball goes DOWN
+        # offset=2 (bottom half of PADDLE_LEN=3, midpoint=1): ball goes DOWN
         s = self._setup_play(ball_x=2, ball_y=8, ball_dx=1, p1_y=6)  # 8-6 = 2
         s.ball_dy = 1  # was going up
         s2 = step(s, NO_INPUT)
@@ -125,18 +125,18 @@ class TestPaddleCollision(unittest.TestCase):
         self.assertEqual(s2.ball_dy, 0, "bottom-half hit must send ball down")
 
     def test_angle_boundary_top_half_last_pixel(self):
-        # offset 1 = PADDLE_LEN//2 - 1: last "top half" pixel → ball goes UP
-        s = self._setup_play(ball_x=2, ball_y=7, ball_dx=1, p1_y=6)
+        # offset 0 = last "top half" pixel (PADDLE_LEN=3, midpoint=1) → ball goes UP
+        s = self._setup_play(ball_x=2, ball_y=6, ball_dx=1, p1_y=6)
         s.ball_dy = 0
         s2 = step(s, NO_INPUT)
-        self.assertEqual(s2.ball_dy, 1, "offset 1 must classify as top half (dy=1, up)")
+        self.assertEqual(s2.ball_dy, 1, "offset 0 must classify as top half (dy=1, up)")
 
     def test_angle_boundary_bottom_half_first_pixel(self):
-        # offset 2 = PADDLE_LEN//2: first "bottom half" pixel → ball goes DOWN
-        s = self._setup_play(ball_x=2, ball_y=8, ball_dx=1, p1_y=6)
+        # offset 1 = PADDLE_LEN//2 = first "bottom half" pixel → ball goes DOWN
+        s = self._setup_play(ball_x=2, ball_y=7, ball_dx=1, p1_y=6)
         s.ball_dy = 1
         s2 = step(s, NO_INPUT)
-        self.assertEqual(s2.ball_dy, 0, "offset 2 must classify as bottom half (dy=0, down)")
+        self.assertEqual(s2.ball_dy, 0, "offset 1 must classify as bottom half (dy=0, down)")
 
     def test_miss_paddle_no_collision(self):
         # ball y=2, paddle p1_y=6..9 — miss
@@ -169,28 +169,28 @@ class TestObstacle(unittest.TestCase):
         s = GameState.initial()
         s.state = "PLAY"
         s.ball_x, s.ball_y, s.ball_dx = 8, 7, 0  # at OBS_X=8, moving right
-        s.obs_y = 6  # obstacle covers 6,7,8, includes y=7
+        s.obs_y = 6  # obstacle covers 6,7 (OBS_LEN=2), includes y=7
         s.tick_cnt = 0
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.ball_dx, 1, "ball must reverse at obstacle")
 
     def test_obstacle_bottom_wall_clamp(self):
-        # obs_y = 13 makes obstacle bottom = 13+2 = 15 = SCREEN_H-1 (OBS_LEN=3)
+        # obs_y = 14 makes obstacle bottom = 14+1 = 15 = SCREEN_H-1 (OBS_LEN=2)
         s = GameState.initial()
         s.state = "PLAY"
-        s.obs_y = 13
+        s.obs_y = 14
         s.obs_dy = 0  # moving down (clamped at bottom)
         s.tick_cnt = 0
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.obs_dy, 1, "obstacle at bottom must flip direction to up")
-        self.assertEqual(s2.obs_y, 12)
+        self.assertEqual(s2.obs_y, 13)
 
     def test_ball_misses_obstacle(self):
         # ball at OBS_X but outside obstacle's y range — no reflection
         s = GameState.initial()
         s.state = "PLAY"
         s.ball_x, s.ball_y, s.ball_dx = 8, 0, 0  # at OBS_X=8, y outside obs range
-        s.obs_y = 6  # obstacle covers 6,7,8
+        s.obs_y = 6  # obstacle covers 6,7 (OBS_LEN=2)
         s.tick_cnt = 0
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.ball_dx, 0, "ball missed obstacle — direction unchanged")
@@ -198,9 +198,9 @@ class TestObstacle(unittest.TestCase):
 
 class TestRallyAccel(unittest.TestCase):
     def test_eight_paddle_hits_halves_ball_div(self):
+        # BALL_DIV_INIT=36, BALL_DIV_MIN=18. After 8 hits: 36//2=18 >= 18 → ball_div=18.
         s = GameState.initial()
         s.state = "PLAY"
-        initial_div = s.ball_div
         # Simulate 8 paddle hits by directly calling helper paths
         from simulate import _paddle_collision
         s.ball_x = 2
@@ -212,22 +212,24 @@ class TestRallyAccel(unittest.TestCase):
             # Reset ball for next "hit"
             s.ball_dx = 1
             s.ball_x = 2
-        # rally_cnt should have wrapped, ball_div halved
-        self.assertEqual(s.ball_div, initial_div // 2)
+        # rally_cnt should have wrapped, ball_div halved from 36 to 18
+        self.assertEqual(s.ball_div, 18)
         self.assertEqual(s.rally_cnt, 0)
 
     def test_score_resets_ball_div(self):
         s = GameState.initial()
         s.state = "PLAY"
-        s.ball_div = 2  # minimum
+        s.ball_div = 18  # minimum in use
         s.ball_x, s.ball_y, s.ball_dx = 15, 7, 0
         s.tick_cnt = 0
         s2 = step(s, NO_INPUT)
         self.assertEqual(s2.ball_div, BALL_DIV_INIT)
 
-    def test_ball_div_clamps_at_2(self):
+    def test_ball_div_clamps_at_min(self):
+        # After 16 hits from BALL_DIV_INIT=36: first 8 hits → 18, next 8 hits:
+        # 18//2=9 < BALL_DIV_MIN=18 → blocked → stays 18
         s = GameState.initial()
-        s.ball_div = 2
+        s.ball_div = 36
         from simulate import _paddle_collision
         s.ball_x = 2
         s.ball_dx = 1
@@ -237,7 +239,7 @@ class TestRallyAccel(unittest.TestCase):
             _paddle_collision(s)
             s.ball_dx = 1
             s.ball_x = 2
-        self.assertGreaterEqual(s.ball_div, 2)
+        self.assertGreaterEqual(s.ball_div, 18)
 
 
 class TestSound(unittest.TestCase):

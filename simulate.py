@@ -11,13 +11,13 @@ SCREEN_H = 16
 P1_X = 1
 P2_X = 14
 OBS_X = 8
-PADDLE_LEN = 4
-OBS_LEN = 3
+PADDLE_LEN = 3
+OBS_LEN = 2
 
-BALL_DIV_INIT = 4
-PADDLE_DIV = 4
-OBS_DIV = 6
-BALL_DIV_MIN = 2       # Lower clamp for ball_div under rally acceleration
+BALL_DIV_INIT = 36
+PADDLE_DIV = 24
+OBS_DIV = 24
+BALL_DIV_MIN = 18      # Lower clamp for ball_div under rally acceleration (>= render_slot_total=18)
 RALLY_THRESH = 8       # Number of paddle hits before ball_div halves
 
 SND_DUR_SHORT = 0x4000
@@ -106,8 +106,9 @@ def _paddle_collision(s: GameState) -> None:
             s.rally_cnt += 1
             if s.rally_cnt >= RALLY_THRESH:
                 s.rally_cnt = 0
-                if s.ball_div > BALL_DIV_MIN:
-                    s.ball_div //= 2
+                new_div = s.ball_div // 2
+                if new_div >= BALL_DIV_MIN:
+                    s.ball_div = new_div
             _trigger_sound(s, SND_SEL_PADDLE, SND_DUR_SHORT)
     # P2 collision
     if s.ball_x == P2_X - 1 and s.ball_dx == 0:
@@ -118,8 +119,9 @@ def _paddle_collision(s: GameState) -> None:
             s.rally_cnt += 1
             if s.rally_cnt >= RALLY_THRESH:
                 s.rally_cnt = 0
-                if s.ball_div > BALL_DIV_MIN:
-                    s.ball_div //= 2
+                new_div = s.ball_div // 2
+                if new_div >= BALL_DIV_MIN:
+                    s.ball_div = new_div
             _trigger_sound(s, SND_SEL_PADDLE, SND_DUR_SHORT)
 
 
