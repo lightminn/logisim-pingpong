@@ -47,7 +47,7 @@ engine mirrors it exactly. Use it to verify game rules without booting
 Logisim:
 
 ```bash
-python3 -m unittest tests.test_simulate -v   # 30 unit tests
+python3 -m unittest tests.test_simulate -v   # 29 unit tests
 python3 simulate.py                            # ASCII trace of ball trajectory
 ```
 
@@ -64,15 +64,24 @@ python3 simulate.py                            # ASCII trace of ball trajectory
 
 ## Implementation notes
 
-- `simulationFrequency` is set to 4096 Hz. Bump it higher if the game feels
-  slow on your hardware. The engine uses internal divisors (`BALL_DIV_INIT=64`,
-  `PADDLE_DIV=32`, `OBS_DIV=48`) to drop game-tick frequency to a playable
-  rate.
+- **Screen**: 16×16 pixels (4-bit coordinates). Originally drafted at 64×64
+  but downsized — the Logisim VHDL simulator's per-cycle overhead made 64×64
+  unplayable. 16×16 is the sweet spot between playable speed and visible
+  gameplay.
+- **Game elements**: ball (1 px, yellow), paddles (3 px tall, white), central
+  obstacle (2 px, grey).
+- **Timing divisors** (engine ticks):
+  - `BALL_DIV_INIT = 36` (with rally acceleration, clamped at `BALL_DIV_MIN = 18`)
+  - `PADDLE_DIV = 24`
+  - `OBS_DIV = 24`
+  - All ≥ `RENDER_SLOT_TOTAL = 18` to guarantee one full frame redraw
+    between object moves (otherwise objects would visibly multiply).
+- `simulationFrequency` is set to 4096 Hz. Bump higher (or lower) to taste.
 - Score wraps at 10 (no WIN state — this is a PoC).
 - Paddles and ball use the convention `dy=0 → +1 (down)`, `dy=1 → -1 (up)`.
-- Pixels are written to the RGB Video one at a time. The internal render
-  slot sweeps slots 0–49 per render cycle (erase 4 old objects → draw 4
-  new objects), idle for slots 50–63.
+- Pixels are written to the RGB Video one per clock. The internal render
+  slot sweeps slots 0–17 per render cycle (1 ball + 3 + 3 paddles + 2
+  obstacle, erase + draw), then idles slots 18–31.
 
 ## Backups
 
